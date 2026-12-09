@@ -6,81 +6,81 @@
       title: "Sabitlenmemiş Harici Eylem Sürümü",
       shortDesc: "Değişken etiketler yerine sabit sürüm kimliği kullanılmaması",
       problem:
-        "İş akışında dışarıdan kullanılan bir eklenti sabit bir sürüm kimliğine bağlanmamış. Üçüncü taraf kaynak güncellenirse veya ele geçirilirse projenize izinsiz kod sızabilir.",
+        "Dışarıdan kullanılan eklentiler sabit bir sürüm kimliğine bağlanmamış; kaynak güncellenirse istenmeyen kod çalışabilir.",
       fix:
-        "Harici eklentileri ve çağrılan iş akışlarını sabit ve değiştirilemez tam sürüm kimliğine bağlayın.",
+        "Kullandığınız harici eklentileri değişken etiketler yerine değiştirilemez tam sürüm kimliğine sabitleyin.",
     },
     "WFG-002": {
       title: "Yetkili Bağlamda Güvensiz Kod İndirme",
       shortDesc: "Dışarıdan gelen değişiklik isteği kodunun yüksek yetkiyle çalıştırılması",
       problem:
-        "Yüksek yetkilere sahip bir tetikleyici altında dışarıdan gelen değişiklik isteğinin kodu indiriliyor. Bu durum gizli anahtarların sızmasına ve deponun ele geçirilmesine yol açabilir.",
+        "Yüksek yetkili tetikleyici altında dışarıdan gelen kod indiriliyor; bu durum gizli anahtarların sızmasına yol açabilir.",
       fix:
-        "Dışarıdan gelen kodları incelemek için kısıtlı yetkili standart tetikleyici kullanın veya dış dalı yüksek yetkili akışta indirmeyin.",
+        "Dışarıdan gelen kodları incelemek için kısıtlı yetkili standart tetikleyiciyi kullanın.",
     },
     "WFG-003": {
       title: "Doğrudan Komut Enjeksiyonu Riski",
       shortDesc: "Kullanıcı kaynaklı başlık veya yorum metinlerinin doğrudan komuta yazılması",
       problem:
-        "Başlık, yorum veya dal adı gibi dışarıdan değiştirilebilen bir metin doğrudan çalıştırılan komutun içine yerleştirilmiş. Kötü niyetli biri özel karakterlerle sistemde ek komut çalıştırabilir.",
+        "Dışarıdan değiştirilebilen başlık veya yorum metinleri doğrudan komut içine yerleştirilmiş.",
       fix:
-        "Dış kaynaklı değerleri doğrudan komut satırına yazmak yerine önce güvenli bir ortam değişkenine aktarın ve tırnak içinde kullanın.",
+        "Bu değerleri doğrudan komut içine yazmak yerine önce güvenli bir ortam değişkenine aktarın.",
     },
     "WFG-004": {
       title: "Aşırı Geniş veya Tanımsız Erişim Yetkisi",
       shortDesc: "Otomasyon belirtecine gereğinden fazla yazma yetkisi verilmesi",
       problem:
-        "İş akışı için erişim izinleri kısıtlanmamış veya tüm yazma yetkileri açık bırakılmış. Herhangi bir adım ele geçirilirse saldırgan depoda değişiklik yapabilir.",
+        "İş akışının erişim izinleri kısıtlanmamış; bir adım ele geçirilirse depoda yetkisiz değişiklik yapılabilir.",
       fix:
-        "En az yetki ilkesini uygulayarak varsayılan olarak yalnızca okuma izni verin ve sadece gereken adımlara kısıtlı yazma izni tanıyın.",
+        "Varsayılan olarak yalnızca okuma izni verin ve sadece gereken adımlara kısıtlı yazma izni tanıyın.",
     },
     "WFG-005": {
       title: "Özel Sunucu Üzerinde Çalıştırma Riski",
       shortDesc: "Paylaşılan veya şirket içi özel sunucuların dış tetikleyicilere açılması",
       problem:
-        "Bu görev özel bir sunucu üzerinde çalışıyor. Önceki çalıştırmalardan kalan dosyalar veya iç ağ erişimi, dışarıdan tetiklenen olaylarda güvenlik açığı oluşturabilir.",
+        "Görev paylaşılan özel bir sunucuda çalışıyor; önceki çalıştırmalardan kalan veriler risk oluşturabilir.",
       fix:
-        "Dışarıdan tetiklenebilen akışlarda tek kullanımlık standart bulut ortamlarını tercih edin veya özel sunucuları sıkı onay duvarı arkasında izole edin.",
+        "Dış tetikleyicilerde tek kullanımlık bulut ortamlarını tercih edin veya özel sunucuları izole edin.",
     },
     "WFG-006": {
       title: "Doğrulanmamış Çıktı Dosyası Kullanımı",
       shortDesc: "Önceki çalışmadan gelen dosyaların yetkili akışta doğrudan işlenmesi",
       problem:
-        "Yüksek yetkili bir iş akışı, daha düşük yetkili bir çalışmadan gelen dosyaları indiriyor. İndirilen içerik manipüle edilmiş olabilir.",
+        "Yüksek yetkili iş akışı, daha düşük yetkili bir çalışmadan gelen dosyaları doğrulamadan indiriyor.",
       fix:
-        "İndirilen dosyaların kaynağını doğrulayın, bu dosyaları güvenilmeyen veri olarak ele alın ve içlerinden doğrudan komut çalıştırmayın.",
+        "İndirilen dosyaların kaynağını doğrulayın ve içlerinden doğrudan komut çalıştırmayın.",
     },
     "WFG-007": {
       title: "İnternetten İndirilen Betiğin Doğrudan Çalıştırılması",
       shortDesc: "Bütünlük doğrulaması yapılmadan uzak betik çalıştırılması",
       problem:
-        "Uzak bir adresten indirilen betik, içerik kontrolü veya doğrulama yapılmadan doğrudan çalıştırılıyor. Uzak sunucu değişirse zararlı kod çalışabilir.",
+        "Uzak adresten indirilen dosya doğrulanmadan doğrudan çalıştırılıyor.",
       fix:
-        "Dosyayı önce indirin, imza veya özet doğrulamasını yapın ve yalnızca doğrulandıktan sonra çalıştırın.",
+        "Dosyayı önce indirin, bütünlük doğrulamasını yapın ve sonrasında çalıştırın.",
     },
     "WFG-008": {
       title: "Yüksek Yetkili Konteyner Kullanımı",
       shortDesc: "Konteyner izolasyonunu kaldıran ayar veya soket paylaşımı",
       problem:
-        "Konteyner tam yetkili modda başlatılmış veya ana makine soketine bağlanmış. Bu durum konteyner içinden ana sunucuya sıçrama riski taşır.",
+        "Konteyner tam yetkili modda başlatılmış veya ana makine soketine bağlanmış.",
       fix:
-        "Tam yetkili çalıştırma seçeneklerini kaldırın ve ana makine soketini konteyner içine bağlamayın.",
+        "Tam yetkili çalıştırma ayarlarını kaldırın ve ana makine soketini paylaşmayın.",
     },
     "WFG-009": {
       title: "Gizli Anahtar Sızıntısı Riski",
       shortDesc: "Gizli anahtarların çıktıya yazdırılması veya adres içinde kullanılması",
       problem:
-        "Gizli bir anahtarın log çıktısına yansımasına veya web adresinin açık bir parçası olarak iletilmesine yol açabilecek bir kullanım tespit edildi.",
+        "Gizli bir anahtarın kayıt çıktısına yansımasına veya web adresi içinde görünmesine yol açabilecek bir kullanım tespit edildi.",
       fix:
-        "Gizli bilgileri ekrana yazdırmaktan ve hata ayıklama izlerini açık bırakmaktan kaçının; gizli anahtarları yalnızca güvenli başlıklar üzerinden iletin.",
+        "Gizli bilgileri ekrana yazdırmaktan ve hata izlerini açık bırakmaktan kaçının.",
     },
     "WFG-010": {
       title: "Zaman Aşımı Sınırının Eksik Olması",
       shortDesc: "Görevin takılı kalmasına karşı süre sınırı konulmaması",
       problem:
-        "Görev için bir süre sınırı belirlenmemiş. Takılan bir işlem veya kötüye kullanım durumunda çalıştırma süresi saatlerce kaynak tüketebilir.",
+        "Görev için süre sınırı belirlenmemiş; işlem takılı kalırsa saatlerce kaynak tüketebilir.",
       fix:
-        "Her görev için beklenen çalışma süresine uygun makul bir zaman aşımı sınırı tanımlayın.",
+        "Her görev için beklenen çalışma süresine uygun makul bir zaman aşımı sınırı ekleyin.",
     },
   };
 
@@ -90,6 +90,22 @@
     medium: "Orta",
     low: "Düşük",
     info: "Bilgi",
+  };
+
+  const SEVERITY_ORDER = {
+    critical: 4,
+    high: 3,
+    medium: 2,
+    low: 1,
+    info: 0,
+  };
+
+  const FILTER_BASE_LABELS = {
+    all: "Tümü",
+    critical: "Kritik",
+    high: "Yüksek",
+    medium: "Orta",
+    low: "Düşük",
   };
 
   const state = {
@@ -151,6 +167,11 @@
     if (className) el.className = className;
     el.textContent = text;
     return el;
+  }
+
+  function shortFileName(filePath) {
+    const parts = String(filePath).split("/");
+    return parts[parts.length - 1] || filePath;
   }
 
   function showNotice(message) {
@@ -362,9 +383,52 @@
     }
   }
 
+  function updateFilterPillCounts(allFindings) {
+    const counts = { all: allFindings.length, critical: 0, high: 0, medium: 0, low: 0 };
+    for (const f of allFindings) {
+      if (Object.hasOwn(counts, f.severity)) {
+        counts[f.severity] += 1;
+      }
+    }
+    document.querySelectorAll(".filter-pill").forEach((pill) => {
+      const sev = pill.dataset.severity;
+      const base = FILTER_BASE_LABELS[sev] || sev;
+      const cnt = counts[sev] ?? 0;
+      pill.textContent = base + " (" + cnt + ")";
+      pill.classList.toggle("filter-pill-muted", sev !== "all" && cnt === 0);
+    });
+  }
+
+  function groupFindings(findings) {
+    const map = new Map();
+    for (const f of findings) {
+      const key = f.rule_id + "::" + f.severity;
+      let group = map.get(key);
+      if (!group) {
+        group = {
+          rule_id: f.rule_id,
+          severity: f.severity,
+          title: f.title,
+          message: f.message,
+          remediation: f.remediation,
+          locations: [],
+        };
+        map.set(key, group);
+      }
+      group.locations.push({ file_path: f.file_path, line: f.line });
+    }
+    return Array.from(map.values()).sort((a, b) => {
+      const diff = (SEVERITY_ORDER[b.severity] || 0) - (SEVERITY_ORDER[a.severity] || 0);
+      if (diff !== 0) return diff;
+      return b.locations.length - a.locations.length;
+    });
+  }
+
   function renderFindings() {
     const report = state.lastScan ? state.lastScan.report : null;
     const allFindings = report && Array.isArray(report.findings) ? report.findings : [];
+    updateFilterPillCounts(allFindings);
+
     const filtered = state.severityFilter === "all"
       ? allFindings
       : allFindings.filter((f) => f.severity === state.severityFilter);
@@ -397,41 +461,56 @@
     els.findingsEmpty.classList.add("hidden");
     els.findingsList.classList.remove("hidden");
 
-    for (const f of filtered) {
-      const prose = RULE_PROSE_TR[f.rule_id] || {
-        title: f.title,
-        problem: f.message,
-        fix: f.remediation,
+    const groups = groupFindings(filtered);
+    for (const group of groups) {
+      const prose = RULE_PROSE_TR[group.rule_id] || {
+        title: group.title,
+        problem: group.message,
+        fix: group.remediation,
       };
-      const sevLabel = SEVERITY_LABELS_TR[f.severity] || f.severity;
+      const sevLabel = SEVERITY_LABELS_TR[group.severity] || group.severity;
 
       const card = document.createElement("article");
-      card.className = "finding-card";
+      card.className = "finding-card finding-card-" + group.severity;
 
       const head = document.createElement("div");
       head.className = "finding-card-head";
 
       const titleGroup = document.createElement("div");
       titleGroup.className = "finding-card-title-group";
-      titleGroup.appendChild(createTextEl("span", "sev-pill sev-" + f.severity, sevLabel));
+      titleGroup.appendChild(createTextEl("span", "sev-pill sev-" + group.severity, sevLabel));
       titleGroup.appendChild(createTextEl("span", "finding-card-title", prose.title));
 
-      const loc = createTextEl(
+      const countBadge = createTextEl(
         "span",
-        "finding-location",
-        "Dosya: " + f.file_path + " · Satır " + f.line,
+        "finding-count-badge",
+        group.locations.length + " yerde tespit edildi",
       );
 
-      head.append(titleGroup, loc);
+      head.append(titleGroup, countBadge);
 
       const problemEl = createTextEl("div", "finding-problem", prose.problem);
-      const solutionEl = createTextEl(
-        "div",
-        "finding-solution",
-        "Önerilen Çözüm: " + prose.fix,
-      );
 
-      card.append(head, problemEl, solutionEl);
+      const chips = document.createElement("div");
+      chips.className = "location-chips";
+      for (const loc of group.locations) {
+        const chip = createTextEl(
+          "span",
+          "location-chip",
+          shortFileName(loc.file_path) + " · Satır " + loc.line,
+        );
+        chip.title = loc.file_path + " (Satır " + loc.line + ")";
+        chips.appendChild(chip);
+      }
+
+      const details = document.createElement("details");
+      details.className = "finding-fix-toggle";
+      const summary = document.createElement("summary");
+      summary.textContent = "Nasıl düzeltilir?";
+      const solutionEl = createTextEl("div", "finding-solution", prose.fix);
+      details.append(summary, solutionEl);
+
+      card.append(head, problemEl, chips, details);
       els.findingsList.appendChild(card);
     }
   }
@@ -531,6 +610,10 @@
   function resetWizard() {
     state.targetLabel = "";
     state.maxReachedStep = 1;
+    state.severityFilter = "all";
+    document.querySelectorAll(".filter-pill").forEach((p) => {
+      p.classList.toggle("active", p.dataset.severity === "all");
+    });
     showNotice("");
     showError("");
     setRepoMode(null);
