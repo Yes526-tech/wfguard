@@ -144,6 +144,7 @@
     inputGithubRef: document.getElementById("input-github-ref"),
     btnConfirmGithub: document.getElementById("btn-confirm-github"),
     step2TargetSubtitle: document.getElementById("step2-target-subtitle"),
+    step3TargetSubtitle: document.getElementById("step3-target-subtitle"),
     ignoreOptions: document.getElementById("ignore-options"),
     btnIgnoreClear: document.getElementById("btn-ignore-clear"),
     btnRunScan: document.getElementById("btn-run-scan"),
@@ -231,7 +232,7 @@
       state.maxReachedStep = stepNum;
     }
 
-    [1, 2, 3].forEach((n) => {
+    [1, 2, 3, 4].forEach((n) => {
       const stage = document.getElementById("step-" + n);
       if (stage) {
         stage.classList.toggle("hidden", n !== stepNum);
@@ -249,7 +250,11 @@
 
     if (stepNum === 2 && state.targetLabel) {
       els.step2TargetSubtitle.textContent =
-        "Seçilen depo (" + state.targetLabel + ") için hassasiyeti ve hariç tutulacak kontrolleri belirleyin.";
+        "Seçilen depo (" + state.targetLabel + ") için uyarı seviyesini seçin; seçim yaptığınızda sonraki adıma geçilir.";
+    }
+    if (stepNum === 3 && state.targetLabel) {
+      els.step3TargetSubtitle.textContent =
+        "Seçilen depo (" + state.targetLabel + ") için atlanmasını istediğiniz kontrolleri işaretleyip denetimi başlatabilirsiniz.";
     }
   }
 
@@ -599,7 +604,7 @@
     showError("");
     els.btnRunScan.disabled = true;
     els.btnRunScan.textContent = "Denetleniyor...";
-    goToStep(3);
+    goToStep(4);
     els.reportTitle.textContent = (state.targetLabel || repoName) + " Denetleniyor";
     els.reportSubtitle.textContent = "Güvenlik kontrolleri uygulanıyor, lütfen bekleyin...";
     setStatus("İnceleniyor...", "running");
@@ -686,6 +691,7 @@
       document.querySelectorAll("[data-fail-on]").forEach((c) => {
         c.classList.toggle("active", c === card);
       });
+      goToStep(3);
     });
   });
 

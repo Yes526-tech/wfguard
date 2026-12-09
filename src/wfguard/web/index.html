@@ -44,8 +44,8 @@
           <button type="button" class="step-node" data-step-nav="2" disabled>
             <span class="step-num">2</span>
             <span class="step-text">
-              <span class="step-title">Ayarlar</span>
-              <span class="step-sub">Hassasiyet seçimi</span>
+              <span class="step-title">Hassasiyet</span>
+              <span class="step-sub">Uyarı seviyesi</span>
             </span>
           </button>
         </li>
@@ -53,6 +53,16 @@
         <li>
           <button type="button" class="step-node" data-step-nav="3" disabled>
             <span class="step-num">3</span>
+            <span class="step-text">
+              <span class="step-title">Kontroller</span>
+              <span class="step-sub">Hariç tutulacaklar</span>
+            </span>
+          </button>
+        </li>
+        <li class="step-connector" aria-hidden="true"></li>
+        <li>
+          <button type="button" class="step-node" data-step-nav="4" disabled>
+            <span class="step-num">4</span>
             <span class="step-text">
               <span class="step-title">Rapor</span>
               <span class="step-sub">Güvenlik özeti</span>
@@ -69,7 +79,7 @@
     <section id="step-1" class="panel wizard-stage">
       <div class="stage-header">
         <div>
-          <span class="stage-kicker">Adım 1 / 3</span>
+          <span class="stage-kicker">Adım 1 / 4</span>
           <h1 id="step1-title" class="stage-title">Denetlenecek GitHub deposunu seçin</h1>
           <p id="step1-desc" class="stage-desc">Başlamak için aşağıdaki iki yöntemden birini seçin.</p>
         </div>
@@ -142,72 +152,72 @@
       </div>
     </section>
 
-    <!-- ADIM 2: KURALLAR VE HASSASİYET -->
+    <!-- ADIM 2: UYARI VE HATA HASSASİYETİ -->
     <section id="step-2" class="panel wizard-stage hidden">
       <div class="stage-header">
         <div>
-          <span class="stage-kicker">Adım 2 / 3</span>
-          <h1 class="stage-title">Denetim ayarlarını seçin</h1>
-          <p id="step2-target-subtitle" class="stage-desc">Seçilen depo için hata hassasiyetini ve hariç tutulacak kontrolleri belirleyin.</p>
+          <span class="stage-kicker">Adım 2 / 4</span>
+          <h1 class="stage-title">Uyarı ve hata hassasiyetini seçin</h1>
+          <p id="step2-target-subtitle" class="stage-desc">Tüm bulgular yine gösterilir; seçtiğiniz seçenek otomatik olarak bir sonraki adıma geçirir.</p>
         </div>
         <button type="button" class="btn btn-ghost" data-go-step="1">Depoyu Değiştir</button>
       </div>
 
-      <div class="step3-grid">
-        <div class="config-block">
-          <h2 class="config-heading">Uyarı ve Hata Hassasiyeti</h2>
-          <p class="config-sub">Tüm bulgular yine gösterilir; bu ayar denetimin hangi durumda uyarı vereceğini belirler.</p>
-          <div id="failon-cards" class="failon-cards" role="radiogroup" aria-label="Hata Verme Seviyesi">
-            <button type="button" class="radio-card" data-fail-on="none">
-              <span class="radio-title">Sadece Raporla</span>
-              <span class="radio-desc">Bulguları listele ama denetimi başarısız sayma</span>
-            </button>
-            <button type="button" class="radio-card" data-fail-on="critical">
-              <span class="radio-title">Yalnızca Kritik Sorunlarda</span>
-              <span class="radio-desc">Sadece en yüksek riskli açıklarda uyar</span>
-            </button>
-            <button type="button" class="radio-card active" data-fail-on="high">
-              <span class="radio-title">Yüksek ve Kritik (Önerilen)</span>
-              <span class="radio-desc">Önemli güvenlik açıklarında denetimi durdur</span>
-            </button>
-            <button type="button" class="radio-card" data-fail-on="medium">
-              <span class="radio-title">Orta Seviye ve Üstü</span>
-              <span class="radio-desc">Orta, yüksek ve kritik risklerde uyar</span>
-            </button>
-            <button type="button" class="radio-card" data-fail-on="low">
-              <span class="radio-title">Düşük Seviye ve Üstü</span>
-              <span class="radio-desc">Küçük iyileştirme önerileri dahil uyar</span>
-            </button>
-            <button type="button" class="radio-card" data-fail-on="info">
-              <span class="radio-title">En Katı Denetim</span>
-              <span class="radio-desc">Tespit edilen her bulguda uyarı ver</span>
-            </button>
-          </div>
-        </div>
+      <div id="failon-cards" class="failon-cards failon-cards-grid" role="radiogroup" aria-label="Hata Verme Seviyesi">
+        <button type="button" class="radio-card" data-fail-on="none">
+          <span class="radio-title">Sadece Raporla</span>
+          <span class="radio-desc">Bulguları listele ama denetimi başarısız sayma</span>
+        </button>
+        <button type="button" class="radio-card" data-fail-on="critical">
+          <span class="radio-title">Yalnızca Kritik Sorunlarda</span>
+          <span class="radio-desc">Sadece en yüksek riskli açıklarda uyar</span>
+        </button>
+        <button type="button" class="radio-card active" data-fail-on="high">
+          <span class="radio-title">Yüksek ve Kritik (Önerilen)</span>
+          <span class="radio-desc">Önemli güvenlik açıklarında denetimi durdur</span>
+        </button>
+        <button type="button" class="radio-card" data-fail-on="medium">
+          <span class="radio-title">Orta Seviye ve Üstü</span>
+          <span class="radio-desc">Orta, yüksek ve kritik risklerde uyar</span>
+        </button>
+        <button type="button" class="radio-card" data-fail-on="low">
+          <span class="radio-title">Düşük Seviye ve Üstü</span>
+          <span class="radio-desc">Küçük iyileştirme önerileri dahil uyar</span>
+        </button>
+        <button type="button" class="radio-card" data-fail-on="info">
+          <span class="radio-title">En Katı Denetim</span>
+          <span class="radio-desc">Tespit edilen her bulguda uyarı ver</span>
+        </button>
+      </div>
+    </section>
 
-        <div class="config-block">
-          <div class="config-heading-row">
-            <div>
-              <h2 class="config-heading">Hariç Tutulacak Kontroller</h2>
-              <p class="config-sub">Bu denetimde atlanmasını istediğiniz başlıkları işaretleyebilirsiniz.</p>
-            </div>
-            <button type="button" id="btn-ignore-clear" class="btn btn-ghost">Temizle</button>
-          </div>
-          <div id="ignore-options" class="ignore-checklist"></div>
+    <!-- ADIM 3: HARİÇ TUTULACAK KONTROLLER -->
+    <section id="step-3" class="panel wizard-stage hidden">
+      <div class="stage-header">
+        <div>
+          <span class="stage-kicker">Adım 3 / 4</span>
+          <h1 class="stage-title">Hariç tutulacak kontrolleri seçin</h1>
+          <p id="step3-target-subtitle" class="stage-desc">İstemiyorsanız hiçbirini seçmeden doğrudan denetimi başlatabilirsiniz.</p>
+        </div>
+        <div class="header-action-group">
+          <button type="button" id="btn-ignore-clear" class="btn btn-ghost">Temizle</button>
+          <button type="button" class="btn btn-ghost" data-go-step="2">Önceki Adım</button>
         </div>
       </div>
 
+      <div id="ignore-options" class="ignore-checklist ignore-checklist-wide"></div>
+
       <div class="stage-footer stage-footer-split">
-        <button type="button" class="btn btn-ghost" data-go-step="1">Önceki Adım</button>
+        <button type="button" class="btn btn-ghost" data-go-step="2">Geri Dön</button>
         <button type="button" id="btn-run-scan" class="btn btn-primary btn-wide">Denetimi Başlat</button>
       </div>
     </section>
 
-    <!-- ADIM 3: GÜVENLİK RAPORU -->
-    <section id="step-3" class="wizard-stage hidden">
+    <!-- ADIM 4: GÜVENLİK RAPORU -->
+    <section id="step-4" class="wizard-stage hidden">
       <div class="report-topbar panel">
         <div>
-          <span class="stage-kicker">Adım 3 / 3</span>
+          <span class="stage-kicker">Adım 4 / 4</span>
           <h1 id="report-title" class="stage-title">Denetim Sonuçları</h1>
           <p id="report-subtitle" class="stage-desc">Sonuçlar hazırlanıyor...</p>
         </div>

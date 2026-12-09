@@ -622,6 +622,24 @@ body {
   gap: 8px;
 }
 
+.failon-cards-grid {
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.header-action-group {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.ignore-checklist-wide {
+  max-height: 360px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 8px;
+}
+
 .radio-card {
   display: flex;
   flex-direction: column;
@@ -843,8 +861,8 @@ button:focus-visible {
   background: var(--surface-elevated);
 }
 
-/* Step 3 Report */
-#step-3 {
+/* Step 4 Report */
+#step-4 {
   display: flex;
   flex-direction: column;
   gap: 16px;
