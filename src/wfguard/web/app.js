@@ -637,7 +637,7 @@
       const details = document.createElement("details");
       details.className = "finding-fix-toggle";
       const summary = document.createElement("summary");
-      summary.textContent = "Yapay Zekaya Verilecek Düzeltme İstemi";
+      summary.textContent = "Düzeltme Yönergesi";
 
       const promptBox = document.createElement("div");
       promptBox.className = "finding-prompt-box";
@@ -646,9 +646,9 @@
 
       const actionsRow = document.createElement("div");
       actionsRow.className = "finding-prompt-actions";
-      const copyBtn = createTextEl("button", "btn btn-primary btn-copy-prompt", "İstemi Kopyala");
+      const copyBtn = createTextEl("button", "btn btn-primary btn-copy-prompt", "Metni Kopyala");
       copyBtn.type = "button";
-      copyBtn.addEventListener("click", () => copyText(promptText, copyBtn, "İstemi Kopyala"));
+      copyBtn.addEventListener("click", () => copyText(promptText, copyBtn, "Metni Kopyala"));
       actionsRow.appendChild(copyBtn);
 
       promptBox.append(promptPara, actionsRow);
@@ -834,7 +834,7 @@
     const groups = groupFindings(filtered);
     const repoTarget = els.inputGithubRepo.value.trim() || state.targetLabel;
     const combinedPrompt = buildAllFixesPrompt(groups, repoTarget);
-    copyText(combinedPrompt, els.btnCopyAllPrompts, "Tüm Sorunlar İçin İstem Kopyala");
+    copyText(combinedPrompt, els.btnCopyAllPrompts, "Tüm Sorunlar İçin Metni Kopyala");
   });
 
   document.querySelectorAll(".filter-pill").forEach((pill) => {
