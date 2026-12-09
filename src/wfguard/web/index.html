@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>wfguard | Workflow Security Console</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <span class="brand-mark">wfguard</span>
+        <span class="brand-sub">GitHub Actions Security Console</span>
+        <span id="workspace-badge" class="meta-pill">Workspace: yukleniyor...</span>
+      </div>
+      <div class="preset-actions" aria-label="Hizli tarama komutlari">
+        <button type="button" class="btn btn-secondary" data-preset=".">Repoyu Tara (.)</button>
+        <button type="button" class="btn btn-secondary" data-preset="tests/fixtures/vulnerable_workflow.yml">Zafiyetli Ornek</button>
+        <button type="button" class="btn btn-secondary" data-preset="tests/fixtures/secure_workflow.yml">Guvenli Ornek</button>
+        <button type="button" id="btn-load-rules" class="btn btn-secondary">Kurallari Listele</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="panel control-panel" aria-label="Tarama Ayarlari">
+      <div class="mode-tabs" role="tablist">
+        <button type="button" role="tab" id="mode-path-tab" class="mode-tab active" aria-selected="true">Dosya / Klasor Yolu</button>
+        <button type="button" role="tab" id="mode-paste-tab" class="mode-tab" aria-selected="false">YAML Yapistir</button>
+      </div>
+
+      <form id="scan-form" class="scan-form">
+        <div id="path-input-group" class="field field-grow">
+          <label for="input-path">Hedef Yol</label>
+          <input id="input-path" name="path" type="text" value="." placeholder=".github/workflows veya dosya yolu" autocomplete="off">
+        </div>
+
+        <div id="paste-input-group" class="field field-full hidden">
+          <label for="input-yaml">Workflow YAML Icerigi</label>
+          <textarea id="input-yaml" name="yaml_content" rows="8" spellcheck="false" placeholder="on: pull_request_target&#10;jobs: ..."></textarea>
+        </div>
+
+        <div class="field">
+          <label for="input-fail-on">Fail Esigi (--fail-on)</label>
+          <select id="input-fail-on" name="fail_on">
+            <option value="info">info</option>
+            <option value="low">low</option>
+            <option value="medium">medium</option>
+            <option value="high" selected>high</option>
+            <option value="critical">critical</option>
+            <option value="none">none</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="input-ignore">Yoksayilacak Kurallar (--ignore)</label>
+          <input id="input-ignore" name="ignore" type="text" placeholder="WFG-010, WFG-001" autocomplete="off">
+        </div>
+
+        <div class="field field-submit">
+          <button type="submit" id="btn-run-scan" class="btn btn-primary">Taramayi Baslat</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="command-strip" aria-label="Calistirilan komut ve durum">
+      <div class="command-left">
+        <span class="command-label">Arka Plan Komutu</span>
+        <code id="executed-command">wfguard scan . --fail-on high</code>
+      </div>
+      <div class="command-right">
+        <span id="status-badge" class="status-badge status-idle">Hazir</span>
+        <button type="button" id="btn-copy-cmd" class="btn btn-ghost">Komutu Kopyala</button>
+      </div>
+    </section>
+
+    <div id="error-banner" class="error-banner hidden" role="alert"></div>
+
+    <section class="summary-grid" aria-label="Tarama Ozeti">
+      <div class="metric-card">
+        <span class="metric-label">Taranan Dosya</span>
+        <strong id="kpi-files" class="metric-value">-</strong>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Toplam Bulgu</span>
+        <strong id="kpi-total" class="metric-value">-</strong>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Critical / High</span>
+        <strong id="kpi-crit-high" class="metric-value">-</strong>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Bastirilan</span>
+        <strong id="kpi-suppressed" class="metric-value">-</strong>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Cikis Kodu</span>
+        <strong id="kpi-exit" class="metric-value">-</strong>
+      </div>
+    </section>
+
+    <section class="panel results-panel">
+      <div class="results-header">
+        <div class="view-tabs" role="tablist">
+          <button type="button" role="tab" class="view-tab active" data-view="findings">Bulgular</button>
+          <button type="button" role="tab" class="view-tab" data-view="terminal">Terminal</button>
+          <button type="button" role="tab" class="view-tab" data-view="json">JSON</button>
+          <button type="button" role="tab" class="view-tab" data-view="sarif">SARIF v2.1.0</button>
+          <button type="button" role="tab" class="view-tab" data-view="rules">Kurallar</button>
+        </div>
+
+        <div class="export-actions">
+          <button type="button" id="btn-download-json" class="btn btn-ghost" disabled>JSON Indir</button>
+          <button type="button" id="btn-download-sarif" class="btn btn-ghost" disabled>SARIF Indir</button>
+        </div>
+      </div>
+
+      <div id="view-findings" class="view-body">
+        <div class="filter-bar">
+          <span class="filter-label">Seviye Filtresi:</span>
+          <button type="button" class="filter-pill active" data-severity="all">Tumu</button>
+          <button type="button" class="filter-pill" data-severity="critical">Critical</button>
+          <button type="button" class="filter-pill" data-severity="high">High</button>
+          <button type="button" class="filter-pill" data-severity="medium">Medium</button>
+          <button type="button" class="filter-pill" data-severity="low">Low</button>
+        </div>
+        <div id="findings-empty" class="empty-state">
+          Tarama baslatmak icin yukaridaki butonlardan birini secin.
+        </div>
+        <div class="table-wrap">
+          <table id="findings-table" class="data-table hidden">
+            <thead>
+              <tr>
+                <th>Seviye</th>
+                <th>Kural / CWE</th>
+                <th>Konum</th>
+                <th>Aciklama ve Cozum</th>
+              </tr>
+            </thead>
+            <tbody id="findings-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="view-terminal" class="view-body hidden">
+        <pre id="terminal-pre" class="code-output">Henuz cikti yok.</pre>
+      </div>
+
+      <div id="view-json" class="view-body hidden">
+        <pre id="json-pre" class="code-output">Henuz JSON raporu yok.</pre>
+      </div>
+
+      <div id="view-sarif" class="view-body hidden">
+        <pre id="sarif-pre" class="code-output">Henuz SARIF raporu yok.</pre>
+      </div>
+
+      <div id="view-rules" class="view-body hidden">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Kural ID</th>
+                <th>Seviye</th>
+                <th>CWE</th>
+                <th>Baslik ve Onerilen Cozum</th>
+              </tr>
+            </thead>
+            <tbody id="rules-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
