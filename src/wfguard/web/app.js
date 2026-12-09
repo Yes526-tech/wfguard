@@ -107,6 +107,10 @@
     githubBadge: document.getElementById("github-badge"),
     noticeBanner: document.getElementById("notice-banner"),
     errorBanner: document.getElementById("error-banner"),
+    step1Title: document.getElementById("step1-title"),
+    step1Desc: document.getElementById("step1-desc"),
+    btnStep1Back: document.getElementById("btn-step1-back"),
+    repoModeGrid: document.getElementById("repo-mode-grid"),
     tabMyRepos: document.getElementById("tab-my-repos"),
     tabPublicRepo: document.getElementById("tab-public-repo"),
     panelMyRepos: document.getElementById("panel-my-repos"),
@@ -175,14 +179,28 @@
   }
 
   function setRepoMode(mode) {
+    showError("");
+    if (!mode) {
+      els.repoModeGrid.classList.remove("hidden");
+      els.panelMyRepos.classList.add("hidden");
+      els.panelPublicRepo.classList.add("hidden");
+      els.btnStep1Back.classList.add("hidden");
+      els.step1Title.textContent = "Denetlenecek GitHub deposunu seçin";
+      els.step1Desc.textContent = "Başlamak için aşağıdaki iki yöntemden birini seçin.";
+      return;
+    }
+
     const isMine = mode === "mine";
-    els.tabMyRepos.classList.toggle("active", isMine);
-    els.tabPublicRepo.classList.toggle("active", !isMine);
-    els.tabMyRepos.setAttribute("aria-selected", String(isMine));
-    els.tabPublicRepo.setAttribute("aria-selected", String(!isMine));
+    els.repoModeGrid.classList.add("hidden");
     els.panelMyRepos.classList.toggle("hidden", !isMine);
     els.panelPublicRepo.classList.toggle("hidden", isMine);
-    showError("");
+    els.btnStep1Back.classList.remove("hidden");
+    els.step1Title.textContent = isMine
+      ? "Hesabınızdaki depolardan seçin"
+      : "Herkese açık bir depo adı girin";
+    els.step1Desc.textContent = isMine
+      ? "Listeden bir depoya tıkladığınızda otomatik olarak ayarlara geçilir."
+      : "Depo adını yazıp aşağıdaki butonla devam edin.";
   }
 
   function goToStep(stepNum) {
@@ -515,6 +533,7 @@
     state.maxReachedStep = 1;
     showNotice("");
     showError("");
+    setRepoMode(null);
     goToStep(1);
   }
 
@@ -535,6 +554,7 @@
 
   els.tabMyRepos.addEventListener("click", () => setRepoMode("mine"));
   els.tabPublicRepo.addEventListener("click", () => setRepoMode("public"));
+  els.btnStep1Back.addEventListener("click", () => setRepoMode(null));
 
   els.inputRepoSearch.addEventListener("input", renderRepoCards);
   els.btnFetchRepos.addEventListener("click", refreshGithubStatusAndRepos);
@@ -587,5 +607,6 @@
 
   loadRules();
   refreshGithubStatusAndRepos();
+  setRepoMode(null);
   goToStep(1);
 })();
