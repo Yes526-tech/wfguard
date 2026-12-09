@@ -71,11 +71,22 @@
         <div>
           <span class="stage-kicker">Adım 1 / 3</span>
           <h1 class="stage-title">Denetlenecek GitHub deposunu seçin</h1>
-          <p class="stage-desc">Bir depoya tıkladığınızda otomatik olarak ayarlar ekranına geçilir.</p>
+          <p class="stage-desc">Hesabınızdaki depolardan seçebilir veya herkese açık herhangi bir depo adını yazabilirsiniz.</p>
         </div>
       </div>
 
-      <div class="target-panel">
+      <div class="repo-mode-grid" role="tablist" aria-label="Depo Seçim Yöntemi">
+        <button type="button" role="tab" id="tab-my-repos" class="mode-choice-card active" aria-selected="true">
+          <span class="mode-choice-title">Hesabımdaki Depolar</span>
+          <span class="mode-choice-desc">Bağlı GitHub hesabınızdaki taranabilir depolar arasından seçin</span>
+        </button>
+        <button type="button" role="tab" id="tab-public-repo" class="mode-choice-card" aria-selected="false">
+          <span class="mode-choice-title">Herkese Açık Depo Gir</span>
+          <span class="mode-choice-desc">Herhangi bir açık kaynağın adını yazarak doğrudan denetleyin</span>
+        </button>
+      </div>
+
+      <div id="panel-my-repos" class="target-panel">
         <div class="github-toolbar">
           <div class="field field-grow">
             <label for="input-repo-search">Depolarda Ara</label>
@@ -97,20 +108,24 @@
 
         <div class="repo-list-header">
           <span>Taranabilir Depolar (<strong id="repo-count">0</strong>)</span>
-          <span class="repo-list-hint">Yalnızca iş akışı dosyası bulunan depolar gösterilir</span>
+          <span class="repo-list-hint">Seçmek için bir depoya tıklayın</span>
         </div>
         <div id="repo-cards" class="repo-cards" role="listbox" aria-label="GitHub depo listesi"></div>
+      </div>
 
-        <div class="manual-target-box">
+      <div id="panel-public-repo" class="target-panel hidden">
+        <div class="public-repo-grid">
           <div class="field field-grow">
-            <label for="input-github-repo">Veya herkese açık bir depo adı yazın</label>
+            <label for="input-github-repo">Depo Adı</label>
             <input id="input-github-repo" type="text" placeholder="Örneğin: kullanici/depo-adi" autocomplete="off">
           </div>
           <div class="field">
             <label for="input-github-ref">Dal Adı (İsteğe Bağlı)</label>
             <input id="input-github-ref" type="text" placeholder="Varsayılan dal" autocomplete="off">
           </div>
-          <button type="button" id="btn-confirm-github" class="btn btn-primary">Devam Et</button>
+        </div>
+        <div class="wide-action-row">
+          <button type="button" id="btn-confirm-github" class="btn btn-primary btn-wide">Seçilen Depoyla Devam Et</button>
         </div>
       </div>
     </section>
@@ -170,9 +185,9 @@
         </div>
       </div>
 
-      <div class="stage-footer">
+      <div class="stage-footer stage-footer-split">
         <button type="button" class="btn btn-ghost" data-go-step="1">Önceki Adım</button>
-        <button type="button" id="btn-run-scan" class="btn btn-primary btn-lg">Denetimi Başlat</button>
+        <button type="button" id="btn-run-scan" class="btn btn-primary btn-wide">Denetimi Başlat</button>
       </div>
     </section>
 

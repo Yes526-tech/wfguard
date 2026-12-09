@@ -107,6 +107,10 @@
     githubBadge: document.getElementById("github-badge"),
     noticeBanner: document.getElementById("notice-banner"),
     errorBanner: document.getElementById("error-banner"),
+    tabMyRepos: document.getElementById("tab-my-repos"),
+    tabPublicRepo: document.getElementById("tab-public-repo"),
+    panelMyRepos: document.getElementById("panel-my-repos"),
+    panelPublicRepo: document.getElementById("panel-public-repo"),
     inputRepoSearch: document.getElementById("input-repo-search"),
     btnToggleToken: document.getElementById("btn-toggle-token"),
     tokenBox: document.getElementById("token-box"),
@@ -168,6 +172,17 @@
   function setStatus(label, kind) {
     els.statusBadge.textContent = label;
     els.statusBadge.className = "status-badge status-" + kind;
+  }
+
+  function setRepoMode(mode) {
+    const isMine = mode === "mine";
+    els.tabMyRepos.classList.toggle("active", isMine);
+    els.tabPublicRepo.classList.toggle("active", !isMine);
+    els.tabMyRepos.setAttribute("aria-selected", String(isMine));
+    els.tabPublicRepo.setAttribute("aria-selected", String(!isMine));
+    els.panelMyRepos.classList.toggle("hidden", !isMine);
+    els.panelPublicRepo.classList.toggle("hidden", isMine);
+    showError("");
   }
 
   function goToStep(stepNum) {
@@ -517,6 +532,9 @@
       goToStep(Number(btn.dataset.goStep));
     });
   });
+
+  els.tabMyRepos.addEventListener("click", () => setRepoMode("mine"));
+  els.tabPublicRepo.addEventListener("click", () => setRepoMode("public"));
 
   els.inputRepoSearch.addEventListener("input", renderRepoCards);
   els.btnFetchRepos.addEventListener("click", refreshGithubStatusAndRepos);
