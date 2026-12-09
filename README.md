@@ -52,6 +52,12 @@ List all built-in rules:
 wfguard rules
 ```
 
+Start the interactive local web panel (runs `wfguard` commands in the background from a browser UI):
+
+```bash
+wfguard ui --open
+```
+
 ### Exit Codes
 
 - `0`: Scan completed with no findings meeting or exceeding `--fail-on`
