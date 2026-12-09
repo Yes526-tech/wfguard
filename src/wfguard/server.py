@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -9,12 +10,15 @@ import shlex
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import webbrowser
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qs, urlparse
 
 from wfguard import __version__
 from wfguard.github_client import (
@@ -31,6 +35,15 @@ _VALID_FAIL_ON = {"info", "low", "medium", "high", "critical", "none"}
 _RULE_TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 _MAX_BODY_BYTES = 1_048_576  # 1 MiB
 _DEFAULT_TIMEOUT_SECONDS = 30
+_REPO_CACHE_TTL_SECONDS = 120.0
+_REPO_CACHE_LOCK = threading.Lock()
+_REPO_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
+
+
+def clear_repo_cache() -> None:
+    """Clear the in-memory scannable repository cache."""
+    with _REPO_CACHE_LOCK:
+        _REPO_CACHE.clear()
 
 
 def _read_web_asset(filename: str) -> bytes:
@@ -91,13 +104,26 @@ def execute_github_status(explicit_token: str | None = None) -> tuple[int, dict[
         }
 
 
-def execute_github_repos(explicit_token: str | None = None) -> tuple[int, dict[str, Any]]:
-    """Fetch scannable repositories (containing workflow YAML files) for the connected user."""
+def execute_github_repos(
+    explicit_token: str | None = None,
+    *,
+    force_refresh: bool = False,
+) -> tuple[int, dict[str, Any]]:
+    """Fetch scannable repositories (containing workflow YAML files) with short-lived caching."""
     token, source = resolve_github_token(explicit_token)
+    cache_key = hashlib.sha256(f"{source}:{token or ''}".encode()).hexdigest()
+    now = time.monotonic()
+
+    if not force_refresh:
+        with _REPO_CACHE_LOCK:
+            cached = _REPO_CACHE.get(cache_key)
+            if cached is not None and (now - cached[0]) < _REPO_CACHE_TTL_SECONDS:
+                return HTTPStatus.OK, cached[1]
+
     try:
         user = get_authenticated_user(token)
         repos = list_scannable_repos(token)
-        return HTTPStatus.OK, {
+        payload = {
             "user": user,
             "source": source,
             "repos": [
@@ -113,6 +139,9 @@ def execute_github_repos(explicit_token: str | None = None) -> tuple[int, dict[s
                 for r in repos
             ],
         }
+        with _REPO_CACHE_LOCK:
+            _REPO_CACHE[cache_key] = (time.monotonic(), payload)
+        return HTTPStatus.OK, payload
     except GitHubError as exc:
         return exc.status_code, {"error": str(exc)}
 
@@ -318,7 +347,9 @@ def make_handler(workspace_dir: Path) -> type[BaseHTTPRequestHandler]:
             self.wfile.write(body)
 
         def do_GET(self) -> None:  # noqa: N802
-            path_only = self.path.split("?", 1)[0]
+            parsed_url = urlparse(self.path)
+            path_only = parsed_url.path
+            query_params = parse_qs(parsed_url.query)
             if path_only == "/api/health":
                 self._send_json(
                     HTTPStatus.OK,
@@ -342,7 +373,8 @@ def make_handler(workspace_dir: Path) -> type[BaseHTTPRequestHandler]:
 
             if path_only == "/api/github/repos":
                 header_token = self.headers.get("X-GitHub-Token")
-                status, data = execute_github_repos(header_token)
+                refresh_flag = query_params.get("refresh", ["0"])[0] in ("1", "true", "yes")
+                status, data = execute_github_repos(header_token, force_refresh=refresh_flag)
                 self._send_json(status, data)
                 return
 
@@ -418,6 +450,7 @@ def serve_panel(
     server = ThreadingHTTPServer((host, port), make_handler(target_dir))
     actual_port = server.server_address[1]
     url = f"http://{host}:{actual_port}"
+    threading.Thread(target=execute_github_repos, daemon=True).start()
     print(f"wfguard panel running at {url} (workspace: {target_dir})")
     print("Press Ctrl+C to stop.")
     if open_browser:

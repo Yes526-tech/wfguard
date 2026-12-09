@@ -117,6 +117,7 @@
     severityFilter: "all",
     lastScan: null,
     repos: [],
+    loadingRepos: false,
   };
 
   const els = {
@@ -265,6 +266,17 @@
     els.repoCards.textContent = "";
     els.repoCount.textContent = String(filtered.length);
 
+    if (state.loadingRepos && state.repos.length === 0) {
+      els.repoCards.appendChild(
+        createTextEl(
+          "div",
+          "empty-state",
+          "GitHub depoları kontrol ediliyor, lütfen bekleyin...",
+        ),
+      );
+      return;
+    }
+
     if (filtered.length === 0) {
       els.repoCards.appendChild(
         createTextEl(
@@ -303,8 +315,12 @@
     }
   }
 
-  async function refreshGithubStatusAndRepos() {
+  async function refreshGithubStatusAndRepos(forceRefresh = false) {
     els.githubBadge.textContent = "Bağlanıyor...";
+    state.loadingRepos = true;
+    els.btnFetchRepos.disabled = true;
+    els.btnFetchRepos.textContent = "Yükleniyor...";
+    renderRepoCards();
     try {
       const statusResp = await fetch("/api/github/status", { headers: authHeaders() });
       const statusData = await statusResp.json();
@@ -318,7 +334,8 @@
 
       els.githubBadge.textContent = "Bağlı hesap: " + statusData.user;
 
-      const reposResp = await fetch("/api/github/repos", { headers: authHeaders() });
+      const endpoint = forceRefresh ? "/api/github/repos?refresh=1" : "/api/github/repos";
+      const reposResp = await fetch(endpoint, { headers: authHeaders() });
       const reposData = await reposResp.json();
       if (!reposResp.ok) {
         showError(reposData.error || "Depo listesi alınamadı.");
@@ -326,10 +343,14 @@
       }
 
       state.repos = reposData.repos || [];
-      renderRepoCards();
     } catch {
       els.githubBadge.textContent = "Bağlantı hatası";
       showError("GitHub durumu alınamadı.");
+    } finally {
+      state.loadingRepos = false;
+      els.btnFetchRepos.disabled = false;
+      els.btnFetchRepos.textContent = "Listeyi Yenile";
+      renderRepoCards();
     }
   }
 
@@ -640,8 +661,8 @@
   els.btnStep1Back.addEventListener("click", () => setRepoMode(null));
 
   els.inputRepoSearch.addEventListener("input", renderRepoCards);
-  els.btnFetchRepos.addEventListener("click", refreshGithubStatusAndRepos);
-  els.btnApplyToken.addEventListener("click", refreshGithubStatusAndRepos);
+  els.btnFetchRepos.addEventListener("click", () => refreshGithubStatusAndRepos(true));
+  els.btnApplyToken.addEventListener("click", () => refreshGithubStatusAndRepos(true));
 
   els.btnToggleToken.addEventListener("click", () => {
     els.tokenBox.classList.toggle("hidden");

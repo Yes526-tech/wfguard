@@ -15,7 +15,12 @@ import pytest
 
 from wfguard import github_client
 from wfguard.cli import main
-from wfguard.server import execute_github_repos, execute_github_status, make_handler
+from wfguard.server import (
+    clear_repo_cache,
+    execute_github_repos,
+    execute_github_status,
+    make_handler,
+)
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -113,11 +118,16 @@ def test_fetch_workflow_files_and_list_repos(monkeypatch, tmp_path: Path) -> Non
     assert status_code == 200
     assert status_body["user"] == "Yes526-tech"
 
+    clear_repo_cache()
     repos_code, repos_body = execute_github_repos(dummy_auth)
     assert repos_code == 200
     assert len(repos_body["repos"]) == 1
     assert repos_body["repos"][0]["full_name"] == "Yes526-tech/wfguard"
     assert repos_body["repos"][0]["workflow_count"] == 1
+
+    cached_code, cached_body = execute_github_repos(dummy_auth)
+    assert cached_code == 200
+    assert cached_body == repos_body
 
 
 def test_cli_github_scan_rewrites_paths(monkeypatch, capsys) -> None:
