@@ -121,6 +121,7 @@
   };
 
   const els = {
+    brandLogo: document.getElementById("brand-logo"),
     githubBadge: document.getElementById("github-badge"),
     noticeBanner: document.getElementById("notice-banner"),
     errorBanner: document.getElementById("error-banner"),
@@ -170,6 +171,35 @@
     if (className) el.className = className;
     el.textContent = text;
     return el;
+  }
+
+  function createLogoSpinner(size) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("width", String(size));
+    svg.setAttribute("height", String(size));
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("aria-label", "Yükleniyor");
+    svg.setAttribute("class", "is-spinning");
+
+    const outer = document.createElementNS(ns, "circle");
+    outer.setAttribute("cx", "12");
+    outer.setAttribute("cy", "12");
+    outer.setAttribute("r", "9");
+    outer.setAttribute("stroke", "currentColor");
+    outer.setAttribute("stroke-width", "1.8");
+    outer.setAttribute("stroke-dasharray", "18 8");
+
+    const inner = document.createElementNS(ns, "circle");
+    inner.setAttribute("cx", "12");
+    inner.setAttribute("cy", "12");
+    inner.setAttribute("r", "4");
+    inner.setAttribute("stroke", "currentColor");
+    inner.setAttribute("stroke-width", "1.8");
+
+    svg.append(outer, inner);
+    return svg;
   }
 
   function shortFileName(filePath) {
@@ -374,13 +404,10 @@
     els.repoCount.textContent = String(filtered.length);
 
     if (state.loadingRepos && state.repos.length === 0) {
-      els.repoCards.appendChild(
-        createTextEl(
-          "div",
-          "empty-state",
-          "GitHub depoları kontrol ediliyor, lütfen bekleyin...",
-        ),
-      );
+      const wrap = document.createElement("div");
+      wrap.className = "repo-spinner-wrap";
+      wrap.appendChild(createLogoSpinner(34));
+      els.repoCards.appendChild(wrap);
       return;
     }
 
@@ -425,8 +452,8 @@
   async function refreshGithubStatusAndRepos(forceRefresh = false) {
     els.githubBadge.textContent = "Bağlanıyor...";
     state.loadingRepos = true;
+    els.brandLogo.classList.add("is-spinning");
     els.btnFetchRepos.disabled = true;
-    els.btnFetchRepos.textContent = "Yükleniyor...";
     renderRepoCards();
     try {
       const statusResp = await fetch("/api/github/status", { headers: authHeaders() });
@@ -455,8 +482,8 @@
       showError("GitHub durumu alınamadı.");
     } finally {
       state.loadingRepos = false;
+      els.brandLogo.classList.remove("is-spinning");
       els.btnFetchRepos.disabled = false;
-      els.btnFetchRepos.textContent = "Listeyi Yenile";
       renderRepoCards();
     }
   }
@@ -722,6 +749,7 @@
     showError("");
     els.btnRunScan.disabled = true;
     els.btnRunScan.textContent = "Denetleniyor...";
+    els.brandLogo.classList.add("is-spinning");
     goToStep(4);
     els.reportTitle.textContent = (state.targetLabel || repoName) + " Denetleniyor";
     els.reportSubtitle.textContent = "Güvenlik kontrolleri uygulanıyor, lütfen bekleyin...";
@@ -746,6 +774,7 @@
       els.reportSubtitle.textContent = "Sunucuya ulaşılamadı.";
       showError("Yerel denetim sunucusuyla bağlantı kurulamadı.");
     } finally {
+      els.brandLogo.classList.remove("is-spinning");
       els.btnRunScan.disabled = false;
       els.btnRunScan.textContent = "Denetimi Başlat";
     }

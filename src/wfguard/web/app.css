@@ -62,6 +62,33 @@ body {
   gap: 10px;
 }
 
+.brand-logo {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+@keyframes logoSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.is-spinning {
+  animation: logoSpin 0.9s linear infinite;
+}
+
+.repo-spinner-wrap {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 150px;
+  color: var(--accent);
+}
+
 .brand-mark {
   font-weight: 700;
   font-size: 18px;
