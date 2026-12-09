@@ -12,10 +12,11 @@
       <div class="brand-group">
         <span class="brand-mark">wfguard</span>
         <span class="brand-sub">GitHub Actions Security Console</span>
+        <span id="github-badge" class="meta-pill">GitHub: kontrol ediliyor...</span>
         <span id="workspace-badge" class="meta-pill">Workspace: yukleniyor...</span>
       </div>
       <div class="preset-actions" aria-label="Hizli tarama komutlari">
-        <button type="button" class="btn btn-secondary" data-preset=".">Repoyu Tara (.)</button>
+        <button type="button" class="btn btn-secondary" data-preset=".">Yerel Repo (.)</button>
         <button type="button" class="btn btn-secondary" data-preset="tests/fixtures/vulnerable_workflow.yml">Zafiyetli Ornek</button>
         <button type="button" class="btn btn-secondary" data-preset="tests/fixtures/secure_workflow.yml">Guvenli Ornek</button>
         <button type="button" id="btn-load-rules" class="btn btn-secondary">Kurallari Listele</button>
@@ -26,13 +27,48 @@
   <main class="container">
     <section class="panel control-panel" aria-label="Tarama Ayarlari">
       <div class="mode-tabs" role="tablist">
-        <button type="button" role="tab" id="mode-path-tab" class="mode-tab active" aria-selected="true">Dosya / Klasor Yolu</button>
+        <button type="button" role="tab" id="mode-github-tab" class="mode-tab active" aria-selected="true">GitHub Repolarim</button>
+        <button type="button" role="tab" id="mode-path-tab" class="mode-tab" aria-selected="false">Yerel Dosya / Klasor</button>
         <button type="button" role="tab" id="mode-paste-tab" class="mode-tab" aria-selected="false">YAML Yapistir</button>
       </div>
 
       <form id="scan-form" class="scan-form">
-        <div id="path-input-group" class="field field-grow">
-          <label for="input-path">Hedef Yol</label>
+        <div id="github-input-group" class="github-group">
+          <div class="github-toolbar">
+            <div class="field field-grow">
+              <label for="input-repo-search">Repolarda Ara</label>
+              <input id="input-repo-search" type="text" placeholder="Repo adi ile filtrele..." autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="input-github-token">Opsiyonel Token (PAT)</label>
+              <input id="input-github-token" type="password" placeholder="gh auth login varsa bos birak" autocomplete="off">
+            </div>
+            <div class="field">
+              <button type="button" id="btn-fetch-repos" class="btn btn-secondary">Repolari Getir</button>
+            </div>
+          </div>
+
+          <div class="github-picker-row">
+            <div class="field field-grow">
+              <label for="select-github-repo">GitHub Reposu Sec (<span id="repo-count">0</span>)</label>
+              <select id="select-github-repo" size="6" aria-label="GitHub repo listesi"></select>
+            </div>
+          </div>
+
+          <div class="github-selected-row">
+            <div class="field field-grow">
+              <label for="input-github-repo">Secili veya Acik Repo (owner/repo)</label>
+              <input id="input-github-repo" name="github_repo" type="text" placeholder="orn: Yes526-tech/wfguard" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="input-github-ref">Branch / Ref (Opsiyonel)</label>
+              <input id="input-github-ref" name="ref" type="text" placeholder="varsayilan branch" autocomplete="off">
+            </div>
+          </div>
+        </div>
+
+        <div id="path-input-group" class="field field-grow hidden">
+          <label for="input-path">Yerel Hedef Yol</label>
           <input id="input-path" name="path" type="text" value="." placeholder=".github/workflows veya dosya yolu" autocomplete="off">
         </div>
 
@@ -59,7 +95,7 @@
         </div>
 
         <div class="field field-submit">
-          <button type="submit" id="btn-run-scan" class="btn btn-primary">Taramayi Baslat</button>
+          <button type="submit" id="btn-run-scan" class="btn btn-primary">Secili Repoyu Tara</button>
         </div>
       </form>
     </section>
@@ -67,7 +103,7 @@
     <section class="command-strip" aria-label="Calistirilan komut ve durum">
       <div class="command-left">
         <span class="command-label">Arka Plan Komutu</span>
-        <code id="executed-command">wfguard scan . --fail-on high</code>
+        <code id="executed-command">wfguard scan --github owner/repo --fail-on high</code>
       </div>
       <div class="command-right">
         <span id="status-badge" class="status-badge status-idle">Hazir</span>
@@ -75,6 +111,7 @@
       </div>
     </section>
 
+    <div id="notice-banner" class="notice-banner hidden" role="status"></div>
     <div id="error-banner" class="error-banner hidden" role="alert"></div>
 
     <section class="summary-grid" aria-label="Tarama Ozeti">
@@ -126,7 +163,7 @@
           <button type="button" class="filter-pill" data-severity="low">Low</button>
         </div>
         <div id="findings-empty" class="empty-state">
-          Tarama baslatmak icin yukaridaki butonlardan birini secin.
+          Yukaridan bir GitHub reposu secin veya hizli tarama butonlarindan birini calistirin.
         </div>
         <div class="table-wrap">
           <table id="findings-table" class="data-table hidden">

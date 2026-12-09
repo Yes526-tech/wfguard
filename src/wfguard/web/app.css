@@ -170,6 +170,7 @@ body {
 }
 
 input[type="text"],
+input[type="password"],
 select,
 textarea {
   width: 100%;
@@ -183,11 +184,47 @@ textarea {
 }
 
 input[type="text"]:focus,
+input[type="password"]:focus,
 select:focus,
 textarea:focus,
 button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
+}
+
+.github-group {
+  flex: 1 1 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.github-toolbar,
+.github-picker-row,
+.github-selected-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+#select-github-repo {
+  min-height: 136px;
+  padding: 4px;
+}
+
+#select-github-repo option {
+  padding: 5px 8px;
+  border-radius: 3px;
+}
+
+.notice-banner {
+  background: rgba(59, 130, 246, 0.12);
+  border: 1px solid rgba(59, 130, 246, 0.45);
+  color: #bfd8ff;
+  padding: 10px 14px;
+  border-radius: 6px;
+  font-size: 13px;
 }
 
 .btn {

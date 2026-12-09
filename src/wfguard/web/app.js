@@ -2,19 +2,30 @@
   "use strict";
 
   const state = {
-    mode: "path",
+    mode: "github",
     activeView: "findings",
     severityFilter: "all",
     lastScan: null,
     rulesLoaded: false,
+    repos: [],
   };
 
   const els = {
+    githubBadge: document.getElementById("github-badge"),
     workspaceBadge: document.getElementById("workspace-badge"),
+    modeGithubTab: document.getElementById("mode-github-tab"),
     modePathTab: document.getElementById("mode-path-tab"),
     modePasteTab: document.getElementById("mode-paste-tab"),
+    githubGroup: document.getElementById("github-input-group"),
     pathGroup: document.getElementById("path-input-group"),
     pasteGroup: document.getElementById("paste-input-group"),
+    inputRepoSearch: document.getElementById("input-repo-search"),
+    inputGithubToken: document.getElementById("input-github-token"),
+    btnFetchRepos: document.getElementById("btn-fetch-repos"),
+    selectGithubRepo: document.getElementById("select-github-repo"),
+    repoCount: document.getElementById("repo-count"),
+    inputGithubRepo: document.getElementById("input-github-repo"),
+    inputGithubRef: document.getElementById("input-github-ref"),
     scanForm: document.getElementById("scan-form"),
     inputPath: document.getElementById("input-path"),
     inputYaml: document.getElementById("input-yaml"),
@@ -27,6 +38,7 @@
     btnDownloadSarif: document.getElementById("btn-download-sarif"),
     executedCommand: document.getElementById("executed-command"),
     statusBadge: document.getElementById("status-badge"),
+    noticeBanner: document.getElementById("notice-banner"),
     errorBanner: document.getElementById("error-banner"),
     kpiFiles: document.getElementById("kpi-files"),
     kpiTotal: document.getElementById("kpi-total"),
@@ -42,9 +54,24 @@
     rulesTbody: document.getElementById("rules-tbody"),
   };
 
+  function authHeaders() {
+    const token = els.inputGithubToken.value.trim();
+    return token ? { "X-GitHub-Token": token } : {};
+  }
+
   function setStatus(label, kind) {
     els.statusBadge.textContent = label;
     els.statusBadge.className = "status-badge status-" + kind;
+  }
+
+  function showNotice(message) {
+    if (!message) {
+      els.noticeBanner.classList.add("hidden");
+      els.noticeBanner.textContent = "";
+      return;
+    }
+    els.noticeBanner.textContent = message;
+    els.noticeBanner.classList.remove("hidden");
   }
 
   function showError(message) {
@@ -59,13 +86,22 @@
 
   function setMode(mode) {
     state.mode = mode;
+    const isGithub = mode === "github";
     const isPath = mode === "path";
+    const isPaste = mode === "paste";
+
+    els.modeGithubTab.classList.toggle("active", isGithub);
     els.modePathTab.classList.toggle("active", isPath);
-    els.modePasteTab.classList.toggle("active", !isPath);
+    els.modePasteTab.classList.toggle("active", isPaste);
+    els.modeGithubTab.setAttribute("aria-selected", String(isGithub));
     els.modePathTab.setAttribute("aria-selected", String(isPath));
-    els.modePasteTab.setAttribute("aria-selected", String(!isPath));
+    els.modePasteTab.setAttribute("aria-selected", String(isPaste));
+
+    els.githubGroup.classList.toggle("hidden", !isGithub);
     els.pathGroup.classList.toggle("hidden", !isPath);
-    els.pasteGroup.classList.toggle("hidden", isPath);
+    els.pasteGroup.classList.toggle("hidden", !isPaste);
+
+    els.btnRunScan.textContent = isGithub ? "Secili Repoyu Tara" : "Taramayi Baslat";
   }
 
   function setView(viewName) {
@@ -86,6 +122,7 @@
 
   function setControlsDisabled(disabled) {
     els.btnRunScan.disabled = disabled;
+    els.btnFetchRepos.disabled = disabled;
     document.querySelectorAll("[data-preset]").forEach((btn) => {
       btn.disabled = disabled;
     });
@@ -99,6 +136,76 @@
     return el;
   }
 
+  function renderRepoList() {
+    const query = els.inputRepoSearch.value.trim().toLowerCase();
+    const filtered = query
+      ? state.repos.filter(
+          (r) =>
+            r.full_name.toLowerCase().includes(query) ||
+            (r.description && r.description.toLowerCase().includes(query)),
+        )
+      : state.repos;
+
+    els.selectGithubRepo.textContent = "";
+    els.repoCount.textContent = String(filtered.length);
+
+    if (filtered.length === 0) {
+      const opt = document.createElement("option");
+      opt.disabled = true;
+      opt.textContent = state.repos.length === 0
+        ? "Repo bulunamadi veya GitHub baglantisi yok"
+        : "Aramaya uyan repo yok";
+      els.selectGithubRepo.appendChild(opt);
+      return;
+    }
+
+    const currentSelected = els.inputGithubRepo.value.trim();
+    for (const repo of filtered) {
+      const opt = document.createElement("option");
+      opt.value = repo.full_name;
+      const vis = repo.private ? "private" : "public";
+      opt.textContent = repo.full_name + "  [" + vis + " | " + repo.default_branch + "]";
+      if (repo.full_name === currentSelected) {
+        opt.selected = true;
+      }
+      els.selectGithubRepo.appendChild(opt);
+    }
+  }
+
+  async function refreshGithubStatusAndRepos() {
+    showError("");
+    els.githubBadge.textContent = "GitHub: baglaniyor...";
+    try {
+      const statusResp = await fetch("/api/github/status", { headers: authHeaders() });
+      const statusData = await statusResp.json();
+      if (!statusResp.ok || !statusData.connected) {
+        els.githubBadge.textContent = "GitHub: bagli degil";
+        if (statusData.error) {
+          showError(statusData.error);
+        }
+        return;
+      }
+
+      els.githubBadge.textContent = "GitHub: " + statusData.user + " (" + statusData.source + ")";
+
+      const reposResp = await fetch("/api/github/repos", { headers: authHeaders() });
+      const reposData = await reposResp.json();
+      if (!reposResp.ok) {
+        showError(reposData.error || "Repolar cekilemedi.");
+        return;
+      }
+
+      state.repos = reposData.repos || [];
+      if (!els.inputGithubRepo.value.trim() && state.repos.length > 0) {
+        els.inputGithubRepo.value = state.repos[0].full_name;
+      }
+      renderRepoList();
+    } catch (err) {
+      els.githubBadge.textContent = "GitHub: baglanti hatasi";
+      showError("GitHub durumu alinamadi: " + err.message);
+    }
+  }
+
   function renderFindings() {
     const report = state.lastScan ? state.lastScan.report : null;
     const allFindings = report && Array.isArray(report.findings) ? report.findings : [];
@@ -109,7 +216,8 @@
     els.findingsTbody.textContent = "";
 
     if (!state.lastScan) {
-      els.findingsEmpty.textContent = "Tarama baslatmak icin yukaridaki butonlardan birini secin.";
+      els.findingsEmpty.textContent =
+        "Yukaridan bir GitHub reposu secin veya hizli tarama butonlarindan birini calistirin.";
       els.findingsEmpty.classList.remove("hidden");
       els.findingsTable.classList.add("hidden");
       return;
@@ -176,6 +284,8 @@
       setStatus("Hata (Exit " + data.exit_code + ")", "err");
     }
 
+    showNotice(data.notice || "");
+
     const errors = data.report.errors || [];
     if (errors.length > 0) {
       showError(errors.map((e) => e.file_path + ": " + e.error).join(" | "));
@@ -202,6 +312,17 @@
       setMode("path");
       els.inputPath.value = overridePath;
       payload.path = overridePath;
+    } else if (state.mode === "github") {
+      const repoName = els.inputGithubRepo.value.trim();
+      if (!repoName) {
+        showError("Lutfen listeden bir GitHub reposu secin veya owner/repo girin.");
+        return;
+      }
+      payload.github_repo = repoName;
+      const refVal = els.inputGithubRef.value.trim();
+      if (refVal) {
+        payload.ref = refVal;
+      }
     } else if (state.mode === "paste") {
       const yamlText = els.inputYaml.value;
       if (!yamlText.trim()) {
@@ -213,6 +334,7 @@
       payload.path = els.inputPath.value.trim() || ".";
     }
 
+    showNotice("");
     showError("");
     setControlsDisabled(true);
     setStatus("Calisiyor...", "running");
@@ -220,7 +342,7 @@
     try {
       const resp = await fetch("/api/scan", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify(payload),
       });
       const data = await resp.json();
@@ -257,7 +379,9 @@
         const tdCwe = createTextEl("td", "mono-cell", r.cwe);
         const tdDesc = document.createElement("td");
         tdDesc.appendChild(createTextEl("div", "finding-msg", r.title));
-        tdDesc.appendChild(createTextEl("div", "finding-fix", r.description + " Cozum: " + r.remediation));
+        tdDesc.appendChild(
+          createTextEl("div", "finding-fix", r.description + " Cozum: " + r.remediation),
+        );
         tr.append(tdId, tdSev, tdCwe, tdDesc);
         els.rulesTbody.appendChild(tr);
       }
@@ -296,8 +420,29 @@
     }
   }
 
+  els.modeGithubTab.addEventListener("click", () => setMode("github"));
   els.modePathTab.addEventListener("click", () => setMode("path"));
   els.modePasteTab.addEventListener("click", () => setMode("paste"));
+
+  els.inputRepoSearch.addEventListener("input", renderRepoList);
+
+  els.selectGithubRepo.addEventListener("change", () => {
+    if (els.selectGithubRepo.value) {
+      els.inputGithubRepo.value = els.selectGithubRepo.value;
+    }
+  });
+
+  els.selectGithubRepo.addEventListener("dblclick", () => {
+    if (els.selectGithubRepo.value) {
+      els.inputGithubRepo.value = els.selectGithubRepo.value;
+      setView("findings");
+      runScan();
+    }
+  });
+
+  els.btnFetchRepos.addEventListener("click", () => {
+    refreshGithubStatusAndRepos();
+  });
 
   document.querySelectorAll(".view-tab").forEach((tab) => {
     tab.addEventListener("click", () => setView(tab.dataset.view));
@@ -327,6 +472,7 @@
 
   els.scanForm.addEventListener("submit", (event) => {
     event.preventDefault();
+    setView("findings");
     runScan();
   });
 
@@ -361,4 +507,5 @@
   });
 
   initHealth();
+  refreshGithubStatusAndRepos();
 })();

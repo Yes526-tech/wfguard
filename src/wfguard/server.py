@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shlex
 import subprocess
@@ -16,6 +17,14 @@ from pathlib import Path
 from typing import Any
 
 from wfguard import __version__
+from wfguard.github_client import (
+    GitHubError,
+    get_authenticated_user,
+    list_user_repos,
+    resolve_github_token,
+    validate_git_ref,
+    validate_repo_name,
+)
 from wfguard.rules import ALL_RULES
 
 _VALID_FAIL_ON = {"info", "low", "medium", "high", "critical", "none"}
@@ -42,12 +51,22 @@ def _sanitize_ignore(raw_ignore: str) -> list[str]:
     return tokens
 
 
-def _run_cli(args: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
+def _run_cli(
+    args: list[str],
+    cwd: Path,
+    *,
+    extra_env: dict[str, str] | None = None,
+) -> subprocess.CompletedProcess[str]:
     """Execute wfguard CLI safely as a subprocess without a shell."""
     cmd = [sys.executable, "-m", "wfguard.cli", *args]
+    env = None
+    if extra_env:
+        env = os.environ.copy()
+        env.update(extra_env)
     return subprocess.run(  # noqa: S603
         cmd,
         cwd=str(cwd),
+        env=env,
         capture_output=True,
         text=True,
         timeout=_DEFAULT_TIMEOUT_SECONDS,
@@ -55,11 +74,55 @@ def _run_cli(args: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
     )
 
 
+def execute_github_status(explicit_token: str | None = None) -> tuple[int, dict[str, Any]]:
+    """Return GitHub connection status and authenticated login if available."""
+    token, source = resolve_github_token(explicit_token)
+    if not token:
+        return HTTPStatus.OK, {"connected": False, "user": None, "source": "none"}
+    try:
+        user = get_authenticated_user(token)
+        return HTTPStatus.OK, {"connected": bool(user), "user": user, "source": source}
+    except GitHubError as exc:
+        return exc.status_code, {
+            "connected": False,
+            "user": None,
+            "source": source,
+            "error": str(exc),
+        }
+
+
+def execute_github_repos(explicit_token: str | None = None) -> tuple[int, dict[str, Any]]:
+    """Fetch repositories accessible to the connected GitHub account."""
+    token, source = resolve_github_token(explicit_token)
+    try:
+        user = get_authenticated_user(token)
+        repos = list_user_repos(token)
+        return HTTPStatus.OK, {
+            "user": user,
+            "source": source,
+            "repos": [
+                {
+                    "full_name": r.full_name,
+                    "private": r.private,
+                    "default_branch": r.default_branch,
+                    "updated_at": r.updated_at,
+                    "html_url": r.html_url,
+                    "description": r.description,
+                }
+                for r in repos
+            ],
+        }
+    except GitHubError as exc:
+        return exc.status_code, {"error": str(exc)}
+
+
 def execute_scan_request(
     payload: dict[str, Any],
     workspace_dir: Path,
+    *,
+    header_token: str | None = None,
 ) -> tuple[int, dict[str, Any]]:
-    """Run wfguard scan in the background for either a filesystem path or pasted YAML."""
+    """Run wfguard scan in the background for a local path, pasted YAML, or GitHub repo."""
     fail_on = str(payload.get("fail_on", "high")).strip().lower()
     if fail_on not in _VALID_FAIL_ON:
         return HTTPStatus.BAD_REQUEST, {"error": f"Invalid fail_on value: '{fail_on}'"}
@@ -70,11 +133,31 @@ def execute_scan_request(
         return HTTPStatus.BAD_REQUEST, {"error": str(exc)}
 
     yaml_content = payload.get("yaml_content")
+    github_repo_raw = str(payload.get("github_repo", "")).strip()
+    github_ref_raw = str(payload.get("ref", "")).strip() or None
     raw_path = str(payload.get("path", ".")).strip() or "."
 
     temp_file: Path | None = None
+    extra_env: dict[str, str] | None = None
+    is_github_scan = False
     try:
-        if isinstance(yaml_content, str) and yaml_content.strip():
+        if github_repo_raw:
+            try:
+                valid_repo = validate_repo_name(github_repo_raw)
+                valid_ref = validate_git_ref(github_ref_raw)
+            except GitHubError as exc:
+                return exc.status_code, {"error": str(exc)}
+
+            is_github_scan = True
+            if header_token and header_token.strip():
+                extra_env = {"WFGUARD_GITHUB_TOKEN": header_token.strip()}
+
+            target_args = ["--github", valid_repo]
+            if valid_ref:
+                target_args.extend(["--ref", valid_ref])
+            display_args = ["wfguard", "scan", *target_args, "--fail-on", fail_on]
+            common_args = ["scan", *target_args, "--fail-on", fail_on]
+        elif isinstance(yaml_content, str) and yaml_content.strip():
             with tempfile.NamedTemporaryFile(
                 mode="w",
                 suffix=".yml",
@@ -86,26 +169,34 @@ def execute_scan_request(
                 temp_file = Path(handle.name)
             scan_target = str(temp_file)
             display_target = "<pasted-workflow.yml>"
+            common_args = ["scan", scan_target, "--fail-on", fail_on]
+            display_args = ["wfguard", "scan", display_target, "--fail-on", fail_on]
         else:
-            scan_target = raw_path
-            display_target = raw_path
+            common_args = ["scan", raw_path, "--fail-on", fail_on]
+            display_args = ["wfguard", "scan", raw_path, "--fail-on", fail_on]
 
-        common_args = ["scan", scan_target, "--fail-on", fail_on]
         if ignore_tokens:
-            common_args.extend(["--ignore", ",".join(ignore_tokens)])
+            ignore_str = ",".join(ignore_tokens)
+            common_args.extend(["--ignore", ignore_str])
+            display_args.extend(["--ignore", ignore_str])
 
-        json_proc = _run_cli([*common_args, "--format", "json"], cwd=workspace_dir)
+        sarif_base = ["scan", *common_args[1 : common_args.index("--fail-on")], "--fail-on", "none"]
+        json_proc = _run_cli(
+            [*common_args, "--format", "json"],
+            cwd=workspace_dir,
+            extra_env=extra_env,
+        )
         term_proc = _run_cli(
-            [*common_args, "--format", "terminal", "--no-color"], cwd=workspace_dir
+            [*common_args, "--format", "terminal", "--no-color"],
+            cwd=workspace_dir,
+            extra_env=extra_env,
         )
         sarif_proc = _run_cli(
-            ["scan", scan_target, "--format", "sarif", "--fail-on", "none"],
+            [*sarif_base, "--format", "sarif"],
             cwd=workspace_dir,
+            extra_env=extra_env,
         )
 
-        display_args = ["wfguard", "scan", display_target, "--fail-on", fail_on]
-        if ignore_tokens:
-            display_args.extend(["--ignore", ",".join(ignore_tokens)])
         display_command = " ".join(shlex.quote(part) for part in display_args)
 
         if json_proc.returncode == 2 and not json_proc.stdout.strip():
@@ -126,6 +217,7 @@ def execute_scan_request(
 
         if temp_file is not None:
             temp_str = str(temp_file)
+            display_target = "<pasted-workflow.yml>"
             json_report["files"] = [
                 display_target if f == temp_str else f for f in json_report.get("files", [])
             ]
@@ -137,17 +229,23 @@ def execute_scan_request(
                     err["file_path"] = display_target
 
         terminal_output = term_proc.stdout
-        if temp_file is not None:
-            terminal_output = terminal_output.replace(str(temp_file), display_target)
-
         sarif_output = sarif_proc.stdout
         if temp_file is not None:
-            sarif_output = sarif_output.replace(str(temp_file), display_target)
+            terminal_output = terminal_output.replace(str(temp_file), "<pasted-workflow.yml>")
+            sarif_output = sarif_output.replace(str(temp_file), "<pasted-workflow.yml>")
+
+        notice = ""
+        if is_github_scan and json_report.get("summary", {}).get("files_scanned", 0) == 0:
+            notice = (
+                f"'{github_repo_raw}' reposunda .github/workflows klasoru "
+                "veya YAML dosyasi bulunamadi."
+            )
 
         return HTTPStatus.OK, {
             "command": display_command,
             "exit_code": json_proc.returncode,
             "stderr": json_proc.stderr.strip(),
+            "notice": notice,
             "report": json_report,
             "terminal_output": terminal_output,
             "sarif_output": sarif_output,
@@ -232,6 +330,18 @@ def make_handler(workspace_dir: Path) -> type[BaseHTTPRequestHandler]:
                 self._send_json(HTTPStatus.OK, execute_rules_request(workspace_dir))
                 return
 
+            if path_only == "/api/github/status":
+                header_token = self.headers.get("X-GitHub-Token")
+                status, data = execute_github_status(header_token)
+                self._send_json(status, data)
+                return
+
+            if path_only == "/api/github/repos":
+                header_token = self.headers.get("X-GitHub-Token")
+                status, data = execute_github_repos(header_token)
+                self._send_json(status, data)
+                return
+
             if path_only in ("/", "/index.html"):
                 body = _read_web_asset("index.html")
                 self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", body)
@@ -281,7 +391,12 @@ def make_handler(workspace_dir: Path) -> type[BaseHTTPRequestHandler]:
                 )
                 return
 
-            status, response_data = execute_scan_request(payload, workspace_dir)
+            header_token = self.headers.get("X-GitHub-Token")
+            status, response_data = execute_scan_request(
+                payload,
+                workspace_dir,
+                header_token=header_token,
+            )
             self._send_json(status, response_data)
 
     return PanelHandler
