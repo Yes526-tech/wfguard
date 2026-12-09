@@ -754,8 +754,8 @@ button:focus-visible {
   background: var(--surface-elevated);
 }
 
-/* Step 4 Report */
-#step-4 {
+/* Step 3 Report */
+#step-3 {
   display: flex;
   flex-direction: column;
   gap: 16px;

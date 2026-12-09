@@ -34,8 +34,8 @@
           <button type="button" class="step-node active" data-step-nav="1">
             <span class="step-num">1</span>
             <span class="step-text">
-              <span class="step-title">Kaynak</span>
-              <span class="step-sub">Nereden taranacak?</span>
+              <span class="step-title">Depo Seç</span>
+              <span class="step-sub">GitHub deposu</span>
             </span>
           </button>
         </li>
@@ -44,16 +44,6 @@
           <button type="button" class="step-node" data-step-nav="2" disabled>
             <span class="step-num">2</span>
             <span class="step-text">
-              <span class="step-title">Hedef</span>
-              <span class="step-sub">Proje seçimi</span>
-            </span>
-          </button>
-        </li>
-        <li class="step-connector" aria-hidden="true"></li>
-        <li>
-          <button type="button" class="step-node" data-step-nav="3" disabled>
-            <span class="step-num">3</span>
-            <span class="step-text">
               <span class="step-title">Ayarlar</span>
               <span class="step-sub">Hassasiyet seçimi</span>
             </span>
@@ -61,8 +51,8 @@
         </li>
         <li class="step-connector" aria-hidden="true"></li>
         <li>
-          <button type="button" class="step-node" data-step-nav="4" disabled>
-            <span class="step-num">4</span>
+          <button type="button" class="step-node" data-step-nav="3" disabled>
+            <span class="step-num">3</span>
             <span class="step-text">
               <span class="step-title">Rapor</span>
               <span class="step-sub">Güvenlik özeti</span>
@@ -75,62 +65,17 @@
     <div id="notice-banner" class="notice-banner hidden" role="status"></div>
     <div id="error-banner" class="error-banner hidden" role="alert"></div>
 
-    <!-- ADIM 1: KAYNAK SEÇİMİ -->
+    <!-- ADIM 1: GITHUB DEPOSU SEÇİMİ -->
     <section id="step-1" class="panel wizard-stage">
       <div class="stage-header">
         <div>
-          <span class="stage-kicker">Adım 1 / 4</span>
-          <h1 class="stage-title">Neyi denetlemek istiyorsunuz?</h1>
-          <p class="stage-desc">Seçim yaptığınızda otomatik olarak sonraki adıma geçilir.</p>
+          <span class="stage-kicker">Adım 1 / 3</span>
+          <h1 class="stage-title">Denetlenecek GitHub deposunu seçin</h1>
+          <p class="stage-desc">Bir depoya tıkladığınızda otomatik olarak ayarlar ekranına geçilir.</p>
         </div>
       </div>
 
-      <div class="choice-grid">
-        <button type="button" class="choice-card" data-choose-mode="github">
-          <div class="choice-head">
-            <span class="choice-badge">Önerilen</span>
-            <span class="choice-arrow" aria-hidden="true">-&gt;</span>
-          </div>
-          <h2 class="choice-title">GitHub Deposu</h2>
-          <p class="choice-desc">Hesabınızdaki depoları listeleyin, arayın ve tek tıkla uzaktan tarayın.</p>
-          <span class="choice-meta" id="card-github-meta">Hesap durumu kontrol ediliyor</span>
-        </button>
-
-        <button type="button" class="choice-card" data-choose-mode="path">
-          <div class="choice-head">
-            <span class="choice-badge choice-badge-neutral">Bilgisayarım</span>
-            <span class="choice-arrow" aria-hidden="true">-&gt;</span>
-          </div>
-          <h2 class="choice-title">Yerel Proje veya Dosya</h2>
-          <p class="choice-desc">Bilgisayarınızdaki bir klasörü ya da hazır test senaryolarını inceleyin.</p>
-          <span class="choice-meta">Hazır örnekler ve özel yol</span>
-        </button>
-
-        <button type="button" class="choice-card" data-choose-mode="paste">
-          <div class="choice-head">
-            <span class="choice-badge choice-badge-neutral">Hızlı Kontrol</span>
-            <span class="choice-arrow" aria-hidden="true">-&gt;</span>
-          </div>
-          <h2 class="choice-title">Metin Yapıştır</h2>
-          <p class="choice-desc">Elinizdeki iş akışı içeriğini doğrudan yapıştırıp kontrol edin.</p>
-          <span class="choice-meta">Anlık denetim</span>
-        </button>
-      </div>
-    </section>
-
-    <!-- ADIM 2: HEDEF BELİRLEME -->
-    <section id="step-2" class="panel wizard-stage hidden">
-      <div class="stage-header">
-        <div>
-          <span class="stage-kicker">Adım 2 / 4</span>
-          <h1 id="step2-title" class="stage-title">Hedefi seçin</h1>
-          <p id="step2-desc" class="stage-desc">Seçim yaptığınızda otomatik olarak ayarlar ekranına geçilir.</p>
-        </div>
-        <button type="button" class="btn btn-ghost" data-go-step="1">Geri Dön</button>
-      </div>
-
-      <!-- Mod: GitHub -->
-      <div id="target-github-panel" class="target-panel">
+      <div class="target-panel">
         <div class="github-toolbar">
           <div class="field field-grow">
             <label for="input-repo-search">Depolarda Ara</label>
@@ -168,58 +113,17 @@
           <button type="button" id="btn-confirm-github" class="btn btn-primary">Devam Et</button>
         </div>
       </div>
-
-      <!-- Mod: Yerel Yol -->
-      <div id="target-path-panel" class="target-panel hidden">
-        <div class="quick-cards">
-          <button type="button" class="quick-card" data-quick-path=".">
-            <span class="quick-title">Mevcut Proje Klasörü</span>
-            <span class="quick-desc">Bu uygulamanın kendi iş akışı dosyasını denetle</span>
-          </button>
-          <button type="button" class="quick-card" data-quick-path="tests/fixtures/vulnerable_workflow.yml">
-            <span class="quick-title">Riskli Örnek Senaryo</span>
-            <span class="quick-desc">Güvenlik açıklarının nasıl raporlandığını gör</span>
-          </button>
-          <button type="button" class="quick-card" data-quick-path="tests/fixtures/secure_workflow.yml">
-            <span class="quick-title">Güvenli Örnek Senaryo</span>
-            <span class="quick-desc">Tüm kurallardan sorunsuz geçen örnek</span>
-          </button>
-        </div>
-
-        <div class="manual-target-box">
-          <div class="field field-grow">
-            <label for="input-path">Veya bilgisayarınızdaki özel klasör yolunu yazın</label>
-            <input id="input-path" type="text" value="." placeholder="Klasör veya dosya yolu" autocomplete="off">
-          </div>
-          <button type="button" id="btn-confirm-path" class="btn btn-primary">Devam Et</button>
-        </div>
-      </div>
-
-      <!-- Mod: Metin Yapıştır -->
-      <div id="target-paste-panel" class="target-panel hidden">
-        <div class="paste-toolbar">
-          <span class="paste-hint">Denetlemek istediğiniz içeriği aşağıdaki alana yapıştırın.</span>
-          <button type="button" id="btn-fill-sample-yaml" class="btn btn-ghost">Örnek İçerik Doldur</button>
-        </div>
-        <div class="field field-full">
-          <label for="input-yaml">İş Akışı İçeriği</label>
-          <textarea id="input-yaml" rows="9" spellcheck="false" placeholder="İçeriği buraya yapıştırın..."></textarea>
-        </div>
-        <div class="stage-footer">
-          <button type="button" id="btn-confirm-paste" class="btn btn-primary">Devam Et</button>
-        </div>
-      </div>
     </section>
 
-    <!-- ADIM 3: KURALLAR VE HASSASİYET -->
-    <section id="step-3" class="panel wizard-stage hidden">
+    <!-- ADIM 2: KURALLAR VE HASSASİYET -->
+    <section id="step-2" class="panel wizard-stage hidden">
       <div class="stage-header">
         <div>
-          <span class="stage-kicker">Adım 3 / 4</span>
+          <span class="stage-kicker">Adım 2 / 3</span>
           <h1 class="stage-title">Denetim ayarlarını seçin</h1>
-          <p id="step3-target-subtitle" class="stage-desc">Seçilen hedef için hata hassasiyetini ve hariç tutulacak kontrolleri belirleyin.</p>
+          <p id="step2-target-subtitle" class="stage-desc">Seçilen depo için hata hassasiyetini ve hariç tutulacak kontrolleri belirleyin.</p>
         </div>
-        <button type="button" class="btn btn-ghost" data-go-step="2">Hedefi Değiştir</button>
+        <button type="button" class="btn btn-ghost" data-go-step="1">Depoyu Değiştir</button>
       </div>
 
       <div class="step3-grid">
@@ -267,22 +171,22 @@
       </div>
 
       <div class="stage-footer">
-        <button type="button" class="btn btn-ghost" data-go-step="2">Önceki Adım</button>
+        <button type="button" class="btn btn-ghost" data-go-step="1">Önceki Adım</button>
         <button type="button" id="btn-run-scan" class="btn btn-primary btn-lg">Denetimi Başlat</button>
       </div>
     </section>
 
-    <!-- ADIM 4: GÜVENLİK RAPORU -->
-    <section id="step-4" class="wizard-stage hidden">
+    <!-- ADIM 3: GÜVENLİK RAPORU -->
+    <section id="step-3" class="wizard-stage hidden">
       <div class="report-topbar panel">
         <div>
-          <span class="stage-kicker">Adım 4 / 4</span>
+          <span class="stage-kicker">Adım 3 / 3</span>
           <h1 id="report-title" class="stage-title">Denetim Sonuçları</h1>
           <p id="report-subtitle" class="stage-desc">Sonuçlar hazırlanıyor...</p>
         </div>
         <div class="report-actions">
           <span id="status-badge" class="status-badge status-idle">Hazır</span>
-          <button type="button" class="btn btn-secondary" data-go-step="3">Ayarları Düzenle</button>
+          <button type="button" class="btn btn-secondary" data-go-step="2">Ayarları Düzenle</button>
           <button type="button" id="btn-new-scan" class="btn btn-primary">Yeni Denetim</button>
         </div>
       </div>
