@@ -61,6 +61,12 @@ def extract_triggers(root: YamlNode) -> dict[str, YamlNode | None]:
     return {}
 
 
+def resolve_script_line(run_node: YamlNode, offset: int) -> int:
+    """Resolve 1-based file line number for a 0-based line offset inside a run scalar."""
+    base = run_node.line + 1 if run_node.is_block_scalar else run_node.line
+    return base + offset
+
+
 def snippet_at(workflow: ParsedWorkflow, line: int) -> str:
     """Return trimmed source line for a 1-based line number, or empty string."""
     if 1 <= line <= len(workflow.lines):

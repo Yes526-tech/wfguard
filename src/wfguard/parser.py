@@ -123,6 +123,7 @@ def _convert_node(
             end_column=end_column,
             key_line=key_line,
             key_column=key_column,
+            is_block_scalar=node.style in ("|", ">"),
         )
 
     return YamlNode(

@@ -5,7 +5,13 @@ from __future__ import annotations
 import re
 
 from wfguard.models import Finding, ParsedWorkflow, RuleMetadata, Severity, YamlNode
-from wfguard.rules.base import BaseRule, iter_jobs, iter_steps, make_finding
+from wfguard.rules.base import (
+    BaseRule,
+    iter_jobs,
+    iter_steps,
+    make_finding,
+    resolve_script_line,
+)
 
 _SHA40_RE = re.compile(r"^[0-9a-fA-F]{40}$")
 _DOCKER_DIGEST_RE = re.compile(r"@sha256:[0-9a-fA-F]{64}$")
@@ -73,7 +79,7 @@ class UnpinnedActionRule(BaseRule):
                 self.metadata,
                 workflow,
                 uses_node,
-                f"{context_label} uses mutable ref '@{ref}' in '{target}' instead of a 40-char SHA.",
+                f"{context_label} uses mutable ref '@{ref}' in '{target}' instead of a SHA.",
             )
         return None
 
@@ -128,9 +134,7 @@ class UnverifiedRemoteScriptRule(BaseRule):
 
                 for offset, line_text in enumerate(script.splitlines()):
                     if _PIPE_TO_SHELL_RE.search(line_text) or _IEX_REMOTE_RE.search(line_text):
-                        target_line = (
-                            run_node.line + offset if "\n" in script else run_node.line
-                        )
+                        target_line = resolve_script_line(run_node, offset)
                         findings.append(
                             make_finding(
                                 self.metadata,

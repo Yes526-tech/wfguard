@@ -5,7 +5,13 @@ from __future__ import annotations
 import re
 
 from wfguard.models import Finding, ParsedWorkflow, RuleMetadata, Severity
-from wfguard.rules.base import BaseRule, iter_jobs, iter_steps, make_finding
+from wfguard.rules.base import (
+    BaseRule,
+    iter_jobs,
+    iter_steps,
+    make_finding,
+    resolve_script_line,
+)
 
 _EXPR_RE = re.compile(r"\$\{\{\s*(.*?)\s*\}\}", re.DOTALL)
 
@@ -67,13 +73,12 @@ class ScriptInjectionRule(BaseRule):
                 if not script:
                     continue
 
-                is_multiline = "\n" in script
                 for offset, line_text in enumerate(script.splitlines()):
                     for expr_match in _EXPR_RE.finditer(line_text):
                         expr_body = expr_match.group(1)
                         ctx_match = _UNTRUSTED_CONTEXT_RE.search(expr_body)
                         if ctx_match:
-                            target_line = run_node.line + offset if is_multiline else run_node.line
+                            target_line = resolve_script_line(run_node, offset)
                             findings.append(
                                 make_finding(
                                     self.metadata,
@@ -126,9 +131,8 @@ class SecretExposureRule(BaseRule):
                             step_has_secret_env = True
                             break
 
-                is_multiline = "\n" in script
                 for offset, line_text in enumerate(script.splitlines()):
-                    target_line = run_node.line + offset if is_multiline else run_node.line
+                    target_line = resolve_script_line(run_node, offset)
                     if _ECHO_SECRET_RE.search(line_text):
                         findings.append(
                             make_finding(

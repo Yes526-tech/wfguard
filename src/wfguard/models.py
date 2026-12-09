@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 
-class Severity(str, Enum):
+class Severity(StrEnum):
     """Severity levels aligned with security reporting standards."""
 
     INFO = "info"
@@ -80,6 +80,7 @@ class YamlNode:
     end_column: int
     key_line: int | None = None
     key_column: int | None = None
+    is_block_scalar: bool = False
 
     def is_mapping(self) -> bool:
         """Return True if this node represents a YAML mapping."""
