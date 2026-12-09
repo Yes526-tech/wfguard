@@ -1,6 +1,19 @@
 (() => {
   "use strict";
 
+  const RULE_DESCRIPTIONS_TR = {
+    "WFG-001": "Action surumu commit SHA ile sabitlenmemis (or. @v4 veya @main kullanimi)",
+    "WFG-002": "pull_request_target tetikleyicisinde guvensiz PR kodunun indirilmesi",
+    "WFG-003": "run komutlari icinde kullanici kaynakli veriden komut enjeksiyonu riski",
+    "WFG-004": "Asiri genis veya tanimsiz GITHUB_TOKEN izinleri",
+    "WFG-005": "Self-hosted (ozel sunucu) runner kullanimindan dogan riskler",
+    "WFG-006": "workflow_run icinde dogrulanmamis artifact kullanimi",
+    "WFG-007": "Internetten indirilen script'in dogrudan shell'de calistirilmasi",
+    "WFG-008": "Yetkili (privileged) konteyner veya Docker socket baglantisi",
+    "WFG-009": "Loglarda veya URL'lerde secret (gizli anahtar) sizintisi riski",
+    "WFG-010": "Job icin zaman asimi (timeout-minutes) tanimlanmamis",
+  };
+
   const state = {
     mode: "github",
     activeView: "findings",
@@ -8,6 +21,7 @@
     lastScan: null,
     rulesLoaded: false,
     repos: [],
+    ignoredRules: new Set(),
   };
 
   const els = {
@@ -30,7 +44,12 @@
     inputPath: document.getElementById("input-path"),
     inputYaml: document.getElementById("input-yaml"),
     inputFailOn: document.getElementById("input-fail-on"),
-    inputIgnore: document.getElementById("input-ignore"),
+    ignorePicker: document.getElementById("ignore-picker"),
+    btnIgnoreToggle: document.getElementById("btn-ignore-toggle"),
+    ignoreSummary: document.getElementById("ignore-summary"),
+    ignoreMenu: document.getElementById("ignore-menu"),
+    btnIgnoreClear: document.getElementById("btn-ignore-clear"),
+    ignoreOptions: document.getElementById("ignore-options"),
     btnRunScan: document.getElementById("btn-run-scan"),
     btnLoadRules: document.getElementById("btn-load-rules"),
     btnCopyCmd: document.getElementById("btn-copy-cmd"),
@@ -116,7 +135,7 @@
       }
     });
     if (viewName === "rules" && !state.rulesLoaded) {
-      loadRules();
+      loadRules(true);
     }
   }
 
@@ -134,6 +153,60 @@
     if (className) el.className = className;
     el.textContent = text;
     return el;
+  }
+
+  function updateIgnoreSummary() {
+    const count = state.ignoredRules.size;
+    if (count === 0) {
+      els.ignoreSummary.textContent = "Tum kurallar aktif (secim yok)";
+    } else if (count === 1) {
+      const [only] = Array.from(state.ignoredRules);
+      els.ignoreSummary.textContent = "1 kural haric: " + only;
+    } else {
+      els.ignoreSummary.textContent = count + " kural haric tutuldu";
+    }
+  }
+
+  function setIgnoreMenuOpen(open) {
+    els.ignoreMenu.classList.toggle("hidden", !open);
+    els.btnIgnoreToggle.setAttribute("aria-expanded", String(open));
+  }
+
+  function renderIgnoreOptions(rules) {
+    els.ignoreOptions.textContent = "";
+    for (const r of rules) {
+      const label = document.createElement("label");
+      label.className = "ignore-option";
+
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.value = r.rule_id;
+      checkbox.checked = state.ignoredRules.has(r.rule_id);
+      checkbox.addEventListener("change", () => {
+        if (checkbox.checked) {
+          state.ignoredRules.add(r.rule_id);
+        } else {
+          state.ignoredRules.delete(r.rule_id);
+        }
+        updateIgnoreSummary();
+      });
+
+      const body = document.createElement("div");
+      body.className = "ignore-option-body";
+
+      const top = document.createElement("div");
+      top.className = "ignore-option-top";
+      top.appendChild(createTextEl("span", "ignore-option-id", r.rule_id));
+      top.appendChild(createTextEl("span", "sev-pill sev-" + r.severity, r.severity));
+
+      const descText = RULE_DESCRIPTIONS_TR[r.rule_id] || r.title;
+      const desc = createTextEl("span", "ignore-option-desc", descText);
+
+      body.append(top, desc);
+      label.append(checkbox, body);
+      els.ignoreOptions.appendChild(label);
+    }
+    updateIgnoreSummary();
   }
 
   function renderRepoList() {
@@ -303,9 +376,10 @@
   }
 
   async function runScan(overridePath) {
+    setIgnoreMenuOpen(false);
     const payload = {
       fail_on: els.inputFailOn.value,
-      ignore: els.inputIgnore.value.trim(),
+      ignore: Array.from(state.ignoredRules).sort().join(","),
     };
 
     if (typeof overridePath === "string") {
@@ -363,38 +437,51 @@
     }
   }
 
-  async function loadRules() {
-    setControlsDisabled(true);
-    setStatus("Kurallar Yukleniyor...", "running");
+  async function loadRules(interactive) {
+    if (interactive) {
+      setControlsDisabled(true);
+      setStatus("Kurallar Yukleniyor...", "running");
+    }
     try {
       const resp = await fetch("/api/rules");
       const data = await resp.json();
-      els.executedCommand.textContent = data.command || "wfguard rules";
+      const rules = data.rules || [];
+      renderIgnoreOptions(rules);
+
       els.rulesTbody.textContent = "";
-      for (const r of data.rules || []) {
+      for (const r of rules) {
         const tr = document.createElement("tr");
         const tdId = createTextEl("td", "mono-cell", r.rule_id);
         const tdSev = document.createElement("td");
         tdSev.appendChild(createTextEl("span", "sev-pill sev-" + r.severity, r.severity));
         const tdCwe = createTextEl("td", "mono-cell", r.cwe);
         const tdDesc = document.createElement("td");
-        tdDesc.appendChild(createTextEl("div", "finding-msg", r.title));
+        const trSummary = RULE_DESCRIPTIONS_TR[r.rule_id] || r.title;
+        tdDesc.appendChild(createTextEl("div", "finding-msg", trSummary));
         tdDesc.appendChild(
           createTextEl("div", "finding-fix", r.description + " Cozum: " + r.remediation),
         );
         tr.append(tdId, tdSev, tdCwe, tdDesc);
         els.rulesTbody.appendChild(tr);
       }
-      if (data.terminal_output) {
-        els.terminalPre.textContent = data.terminal_output;
+
+      if (interactive) {
+        els.executedCommand.textContent = data.command || "wfguard rules";
+        if (data.terminal_output) {
+          els.terminalPre.textContent = data.terminal_output;
+        }
+        setStatus("Hazir (Exit " + data.exit_code + ")", "ok");
       }
       state.rulesLoaded = true;
-      setStatus("Hazir (Exit " + data.exit_code + ")", "ok");
     } catch (err) {
-      setStatus("Hata", "err");
-      showError("Kurallar yuklenemedi: " + err.message);
+      if (interactive) {
+        setStatus("Hata", "err");
+        showError("Kurallar yuklenemedi: " + err.message);
+      }
     } finally {
-      setControlsDisabled(false);
+      if (interactive) {
+        setControlsDisabled(false);
+      }
     }
   }
 
@@ -423,6 +510,31 @@
   els.modeGithubTab.addEventListener("click", () => setMode("github"));
   els.modePathTab.addEventListener("click", () => setMode("path"));
   els.modePasteTab.addEventListener("click", () => setMode("paste"));
+
+  els.btnIgnoreToggle.addEventListener("click", () => {
+    const willOpen = els.ignoreMenu.classList.contains("hidden");
+    setIgnoreMenuOpen(willOpen);
+  });
+
+  els.btnIgnoreClear.addEventListener("click", () => {
+    state.ignoredRules.clear();
+    els.ignoreOptions.querySelectorAll("input[type='checkbox']").forEach((cb) => {
+      cb.checked = false;
+    });
+    updateIgnoreSummary();
+  });
+
+  document.addEventListener("click", (event) => {
+    if (!els.ignorePicker.contains(event.target)) {
+      setIgnoreMenuOpen(false);
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      setIgnoreMenuOpen(false);
+    }
+  });
 
   els.inputRepoSearch.addEventListener("input", renderRepoList);
 
@@ -467,7 +579,7 @@
 
   els.btnLoadRules.addEventListener("click", () => {
     setView("rules");
-    loadRules();
+    loadRules(true);
   });
 
   els.scanForm.addEventListener("submit", (event) => {
@@ -507,5 +619,6 @@
   });
 
   initHealth();
+  loadRules(false);
   refreshGithubStatusAndRepos();
 })();

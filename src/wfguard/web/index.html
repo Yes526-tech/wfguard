@@ -90,21 +90,39 @@
           <textarea id="input-yaml" name="yaml_content" rows="8" spellcheck="false" placeholder="on: pull_request_target&#10;jobs: ..."></textarea>
         </div>
 
-        <div class="field">
-          <label for="input-fail-on">Fail Esigi (--fail-on)</label>
+        <div class="field field-fail-on">
+          <label for="input-fail-on">Hata Verme Seviyesi</label>
           <select id="input-fail-on" name="fail_on">
-            <option value="info">info</option>
-            <option value="low">low</option>
-            <option value="medium">medium</option>
-            <option value="high" selected>high</option>
-            <option value="critical">critical</option>
-            <option value="none">none</option>
+            <option value="none">Sadece Raporla (Hata Verme)</option>
+            <option value="critical">Sadece Kritik Bulgularda Hata Ver</option>
+            <option value="high" selected>Yuksek ve Kritik Bulgularda Hata Ver</option>
+            <option value="medium">Orta ve Ustu Bulgularda Hata Ver</option>
+            <option value="low">Dusuk ve Ustu Bulgularda Hata Ver</option>
+            <option value="info">Tum Bulgularda Hata Ver (En Kati)</option>
           </select>
         </div>
 
-        <div class="field">
-          <label for="input-ignore">Yoksayilacak Kurallar (--ignore)</label>
-          <input id="input-ignore" name="ignore" type="text" placeholder="WFG-010, WFG-001" autocomplete="off">
+        <div class="field field-ignore" id="ignore-picker">
+          <label for="btn-ignore-toggle">Haric Tutulacak Kurallar</label>
+          <div class="ignore-dropdown">
+            <button
+              type="button"
+              id="btn-ignore-toggle"
+              class="ignore-trigger"
+              aria-haspopup="true"
+              aria-expanded="false"
+            >
+              <span id="ignore-summary">Tum kurallar aktif (secim yok)</span>
+              <span class="ignore-caret" aria-hidden="true">▾</span>
+            </button>
+            <div id="ignore-menu" class="ignore-menu hidden" role="group" aria-label="Haric tutulacak kurallar listesi">
+              <div class="ignore-menu-header">
+                <span>Taramada atlanacak kurallari secin</span>
+                <button type="button" id="btn-ignore-clear" class="btn-link">Temizle</button>
+              </div>
+              <div id="ignore-options" class="ignore-options"></div>
+            </div>
+          </div>
         </div>
 
         <div class="field field-submit">
