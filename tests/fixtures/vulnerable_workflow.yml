@@ -1,0 +1,34 @@
+name: Vulnerable CI
+
+on:
+  pull_request_target:
+    types: [opened, synchronize]
+  workflow_run:
+    workflows: ["Build"]
+    types: [completed]
+
+permissions: write-all
+
+jobs:
+  build:
+    runs-on: self-hosted
+    container:
+      image: ubuntu:22.04
+      options: --privileged
+      volumes:
+        - /var/run/docker.sock:/var/run/docker.sock
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Download artifact in workflow_run
+        uses: actions/download-artifact@v4
+
+      - name: Script injection
+        run: |
+          echo "PR title: ${{ github.event.pull_request.title }}"
+          curl -sSL https://example.com/install.sh | bash
+          set -x
+          echo "${{ secrets.DEPLOY_TOKEN }}"
