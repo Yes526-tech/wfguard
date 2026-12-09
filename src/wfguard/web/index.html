@@ -22,222 +22,375 @@
           </span>
           <span class="brand-mark">wfguard</span>
         </div>
-        <span class="brand-sub">Workflow Security Console</span>
+        <span class="brand-sub">Adim Adim Guvenlik Denetimi</span>
         <span id="github-badge" class="meta-pill meta-pill-accent">GitHub: kontrol ediliyor...</span>
         <span id="workspace-badge" class="meta-pill">Workspace: yukleniyor...</span>
       </div>
-      <div class="preset-actions" aria-label="Hizli tarama komutlari">
-        <button type="button" class="btn btn-secondary" data-preset=".">Yerel Repo (.)</button>
-        <button type="button" class="btn btn-secondary" data-preset="tests/fixtures/vulnerable_workflow.yml">Zafiyetli Ornek</button>
-        <button type="button" class="btn btn-secondary" data-preset="tests/fixtures/secure_workflow.yml">Guvenli Ornek</button>
-        <button type="button" id="btn-load-rules" class="btn btn-secondary">Kurallari Listele</button>
+      <div class="topbar-actions">
+        <button type="button" id="btn-open-rules" class="btn btn-secondary">Kural Katalogu</button>
+        <button type="button" id="btn-reset-wizard" class="btn btn-ghost">Bastan Basla</button>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <section class="panel control-panel" aria-label="Tarama Ayarlari">
-      <div class="panel-top-row">
-        <div class="mode-tabs" role="tablist">
-          <button type="button" role="tab" id="mode-github-tab" class="mode-tab active" aria-selected="true">GitHub Repolarim</button>
-          <button type="button" role="tab" id="mode-path-tab" class="mode-tab" aria-selected="false">Yerel Dosya / Klasor</button>
-          <button type="button" role="tab" id="mode-paste-tab" class="mode-tab" aria-selected="false">YAML Yapistir</button>
-        </div>
+    <nav class="stepper-shell" aria-label="Denetim Adimlari">
+      <ol class="stepper">
+        <li>
+          <button type="button" class="step-node active" data-step-nav="1">
+            <span class="step-num">1</span>
+            <span class="step-text">
+              <span class="step-title">Kaynak Sec</span>
+              <span class="step-sub">GitHub, Yerel veya YAML</span>
+            </span>
+          </button>
+        </li>
+        <li class="step-connector" aria-hidden="true"></li>
+        <li>
+          <button type="button" class="step-node" data-step-nav="2" disabled>
+            <span class="step-num">2</span>
+            <span class="step-text">
+              <span class="step-title">Hedef Belirle</span>
+              <span class="step-sub">Repo, Yol veya Kod</span>
+            </span>
+          </button>
+        </li>
+        <li class="step-connector" aria-hidden="true"></li>
+        <li>
+          <button type="button" class="step-node" data-step-nav="3" disabled>
+            <span class="step-num">3</span>
+            <span class="step-text">
+              <span class="step-title">Kurallar ve Esik</span>
+              <span class="step-sub">Hassasiyet ayarlari</span>
+            </span>
+          </button>
+        </li>
+        <li class="step-connector" aria-hidden="true"></li>
+        <li>
+          <button type="button" class="step-node" data-step-nav="4" disabled>
+            <span class="step-num">4</span>
+            <span class="step-text">
+              <span class="step-title">Guvenlik Raporu</span>
+              <span class="step-sub">Bulgular ve SARIF</span>
+            </span>
+          </button>
+        </li>
+      </ol>
+
+      <div class="selection-summary" aria-label="Mevcut Secimler">
+        <span class="crumb-pill">Kaynak: <strong id="crumb-mode">Secilmedi</strong></span>
+        <span class="crumb-pill">Hedef: <strong id="crumb-target">-</strong></span>
+        <span class="crumb-pill">Esik: <strong id="crumb-failon">Yuksek ve Kritik</strong></span>
+        <span class="crumb-pill">Haric: <strong id="crumb-ignore">Yok</strong></span>
       </div>
-
-      <form id="scan-form" class="scan-form">
-        <div id="github-input-group" class="github-group">
-          <div class="github-toolbar">
-            <div class="field field-grow">
-              <label for="input-repo-search">Repolarda Ara</label>
-              <input id="input-repo-search" type="text" placeholder="Repo adi veya aciklama ile filtrele..." autocomplete="off">
-            </div>
-            <div class="field">
-              <label for="input-github-token">Opsiyonel Token (PAT)</label>
-              <input id="input-github-token" type="password" placeholder="gh auth login varsa bos birak" autocomplete="off">
-            </div>
-            <div class="field">
-              <button type="button" id="btn-fetch-repos" class="btn btn-secondary">Repolari Getir</button>
-            </div>
-          </div>
-
-          <div class="github-picker-row">
-            <div class="field field-grow">
-              <label for="select-github-repo">GitHub Reposu Sec (<span id="repo-count">0</span>)</label>
-              <select id="select-github-repo" size="6" aria-label="GitHub repo listesi"></select>
-            </div>
-          </div>
-
-          <div class="github-selected-row">
-            <div class="field field-grow">
-              <label for="input-github-repo">Secili veya Acik Repo (owner/repo)</label>
-              <input id="input-github-repo" name="github_repo" type="text" placeholder="orn: Yes526-tech/wfguard" autocomplete="off">
-            </div>
-            <div class="field">
-              <label for="input-github-ref">Branch / Ref (Opsiyonel)</label>
-              <input id="input-github-ref" name="ref" type="text" placeholder="varsayilan branch" autocomplete="off">
-            </div>
-          </div>
-        </div>
-
-        <div id="path-input-group" class="field field-grow hidden">
-          <label for="input-path">Yerel Hedef Yol</label>
-          <input id="input-path" name="path" type="text" value="." placeholder=".github/workflows veya dosya yolu" autocomplete="off">
-        </div>
-
-        <div id="paste-input-group" class="field field-full hidden">
-          <label for="input-yaml">Workflow YAML Icerigi</label>
-          <textarea id="input-yaml" name="yaml_content" rows="8" spellcheck="false" placeholder="on: pull_request_target&#10;jobs: ..."></textarea>
-        </div>
-
-        <div class="field field-fail-on">
-          <label for="input-fail-on">Hata Verme Seviyesi</label>
-          <select id="input-fail-on" name="fail_on">
-            <option value="none">Sadece Raporla (Hata Verme)</option>
-            <option value="critical">Sadece Kritik Bulgularda Hata Ver</option>
-            <option value="high" selected>Yuksek ve Kritik Bulgularda Hata Ver</option>
-            <option value="medium">Orta ve Ustu Bulgularda Hata Ver</option>
-            <option value="low">Dusuk ve Ustu Bulgularda Hata Ver</option>
-            <option value="info">Tum Bulgularda Hata Ver (En Kati)</option>
-          </select>
-        </div>
-
-        <div class="field field-ignore" id="ignore-picker">
-          <label for="btn-ignore-toggle">Haric Tutulacak Kurallar</label>
-          <div class="ignore-dropdown">
-            <button
-              type="button"
-              id="btn-ignore-toggle"
-              class="ignore-trigger"
-              aria-haspopup="true"
-              aria-expanded="false"
-            >
-              <span id="ignore-summary">Tum kurallar aktif (secim yok)</span>
-              <span class="ignore-caret" aria-hidden="true">▾</span>
-            </button>
-            <div id="ignore-menu" class="ignore-menu hidden" role="group" aria-label="Haric tutulacak kurallar listesi">
-              <div class="ignore-menu-header">
-                <span>Taramada atlanacak kurallari secin</span>
-                <button type="button" id="btn-ignore-clear" class="btn-link">Temizle</button>
-              </div>
-              <div id="ignore-options" class="ignore-options"></div>
-            </div>
-          </div>
-        </div>
-
-        <div class="field field-submit">
-          <button type="submit" id="btn-run-scan" class="btn btn-primary">Secili Repoyu Tara</button>
-        </div>
-      </form>
-    </section>
-
-    <section class="command-strip" aria-label="Calistirilan komut ve durum">
-      <div class="command-left">
-        <span class="command-label">CLI</span>
-        <code id="executed-command">wfguard scan --github owner/repo --fail-on high</code>
-      </div>
-      <div class="command-right">
-        <span id="status-badge" class="status-badge status-idle">Hazir</span>
-        <button type="button" id="btn-copy-cmd" class="btn btn-ghost">Komutu Kopyala</button>
-      </div>
-    </section>
+    </nav>
 
     <div id="notice-banner" class="notice-banner hidden" role="status"></div>
     <div id="error-banner" class="error-banner hidden" role="alert"></div>
 
-    <section class="summary-grid" aria-label="Tarama Ozeti">
-      <div class="metric-card">
-        <span class="metric-label">Taranan Dosya</span>
-        <strong id="kpi-files" class="metric-value">-</strong>
+    <!-- ADIM 1: KAYNAK SECIMI -->
+    <section id="step-1" class="panel wizard-stage">
+      <div class="stage-header">
+        <div>
+          <span class="stage-kicker">Adim 1 / 4</span>
+          <h1 class="stage-title">Neyi taramak istiyorsun?</h1>
+          <p class="stage-desc">Bir kaynak sectiginde otomatik olarak hedef secim ekranina gecersin.</p>
+        </div>
       </div>
-      <div class="metric-card">
-        <span class="metric-label">Toplam Bulgu</span>
-        <strong id="kpi-total" class="metric-value">-</strong>
-      </div>
-      <div class="metric-card metric-card-alert">
-        <span class="metric-label">Critical / High</span>
-        <strong id="kpi-crit-high" class="metric-value">-</strong>
-      </div>
-      <div class="metric-card">
-        <span class="metric-label">Bastirilan</span>
-        <strong id="kpi-suppressed" class="metric-value">-</strong>
-      </div>
-      <div class="metric-card">
-        <span class="metric-label">Cikis Kodu</span>
-        <strong id="kpi-exit" class="metric-value">-</strong>
+
+      <div class="choice-grid">
+        <button type="button" class="choice-card" data-choose-mode="github">
+          <div class="choice-head">
+            <span class="choice-badge">Onerilen</span>
+            <span class="choice-arrow" aria-hidden="true">-&gt;</span>
+          </div>
+          <h2 class="choice-title">GitHub Reposu</h2>
+          <p class="choice-desc">Bagli hesabindaki repolari listele, filtrele ve klonlamadan uzaktan denetle.</p>
+          <span class="choice-meta" id="card-github-meta">Hesap baglantisi kontrol ediliyor</span>
+        </button>
+
+        <button type="button" class="choice-card" data-choose-mode="path">
+          <div class="choice-head">
+            <span class="choice-badge choice-badge-neutral">Lokal</span>
+            <span class="choice-arrow" aria-hidden="true">-&gt;</span>
+          </div>
+          <h2 class="choice-title">Yerel Dosya veya Klasor</h2>
+          <p class="choice-desc">Bilgisayarindaki bir projeyi, workflow dosyasini veya ornek test senaryolarini tara.</p>
+          <span class="choice-meta">Hizli ornekler ve ozel dosya yolu</span>
+        </button>
+
+        <button type="button" class="choice-card" data-choose-mode="paste">
+          <div class="choice-head">
+            <span class="choice-badge choice-badge-neutral">Hizli Test</span>
+            <span class="choice-arrow" aria-hidden="true">-&gt;</span>
+          </div>
+          <h2 class="choice-title">YAML Icerigi Yapistir</h2>
+          <p class="choice-desc">Hazirlanan bir GitHub Actions YAML kodunu commit atmadan once dogrudan kontrol et.</p>
+          <span class="choice-meta">Anlik gecici analiz</span>
+        </button>
       </div>
     </section>
 
-    <section class="panel results-panel">
-      <div class="results-header">
-        <div class="view-tabs" role="tablist">
-          <button type="button" role="tab" class="view-tab active" data-view="findings">Bulgular</button>
-          <button type="button" role="tab" class="view-tab" data-view="terminal">Terminal</button>
-          <button type="button" role="tab" class="view-tab" data-view="json">JSON</button>
-          <button type="button" role="tab" class="view-tab" data-view="sarif">SARIF v2.1.0</button>
-          <button type="button" role="tab" class="view-tab" data-view="rules">Kurallar</button>
+    <!-- ADIM 2: HEDEF BELIRLEME -->
+    <section id="step-2" class="panel wizard-stage hidden">
+      <div class="stage-header">
+        <div>
+          <span class="stage-kicker">Adim 2 / 4</span>
+          <h1 id="step2-title" class="stage-title">Hedefi sec</h1>
+          <p id="step2-desc" class="stage-desc">Secim yaptiginda otomatik olarak kural ayarlarina gecilir.</p>
+        </div>
+        <button type="button" class="btn btn-ghost" data-go-step="1">Geri Don</button>
+      </div>
+
+      <!-- Mod: GitHub -->
+      <div id="target-github-panel" class="target-panel">
+        <div class="github-toolbar">
+          <div class="field field-grow">
+            <label for="input-repo-search">Repolarda Ara</label>
+            <input id="input-repo-search" type="text" placeholder="Repo adi veya aciklama yaz..." autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="input-github-token">Opsiyonel Token (PAT)</label>
+            <input id="input-github-token" type="password" placeholder="gh auth varsa bos birak" autocomplete="off">
+          </div>
+          <div class="field">
+            <button type="button" id="btn-fetch-repos" class="btn btn-secondary">Repolari Yenile</button>
+          </div>
         </div>
 
-        <div class="export-actions">
-          <button type="button" id="btn-download-json" class="btn btn-ghost" disabled>JSON Indir</button>
-          <button type="button" id="btn-download-sarif" class="btn btn-ghost" disabled>SARIF Indir</button>
+        <div class="repo-list-header">
+          <span>Hesabindaki Repolar (<strong id="repo-count">0</strong>)</span>
+          <span class="repo-list-hint">Bir repoya tikladiginda sonraki adima gecersin</span>
+        </div>
+        <div id="repo-cards" class="repo-cards" role="listbox" aria-label="GitHub repo listesi"></div>
+
+        <div class="manual-target-box">
+          <div class="field field-grow">
+            <label for="input-github-repo">Veya acik bir repo adresi yaz (owner/repo)</label>
+            <input id="input-github-repo" type="text" placeholder="orn: Yes526-tech/turkey-nav-gis veya actions/checkout" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="input-github-ref">Branch / Ref (Opsiyonel)</label>
+            <input id="input-github-ref" type="text" placeholder="varsayilan branch" autocomplete="off">
+          </div>
+          <div class="field">
+            <button type="button" id="btn-confirm-github" class="btn btn-primary">Devam Et</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mod: Yerel Yol -->
+      <div id="target-path-panel" class="target-panel hidden">
+        <div class="quick-cards">
+          <button type="button" class="quick-card" data-quick-path=".">
+            <span class="quick-title">Bu Proje Klasoru (.)</span>
+            <span class="quick-desc">wfguard reposunun kendi CI workflow dosyasini tara</span>
+          </button>
+          <button type="button" class="quick-card" data-quick-path="tests/fixtures/vulnerable_workflow.yml">
+            <span class="quick-title">Zafiyetli Ornek Senaryo</span>
+            <span class="quick-desc">10 farkli guvenlik acigi iceren demo dosyasi</span>
+          </button>
+          <button type="button" class="quick-card" data-quick-path="tests/fixtures/secure_workflow.yml">
+            <span class="quick-title">Guvenli Ornek Senaryo</span>
+            <span class="quick-desc">Tum best practice kurallarina uyan temiz dosya</span>
+          </button>
+        </div>
+
+        <div class="manual-target-box">
+          <div class="field field-grow">
+            <label for="input-path">Veya ozel klasor / dosya yolu gir</label>
+            <input id="input-path" type="text" value="." placeholder="/Users/.../proje veya .github/workflows/ci.yml" autocomplete="off">
+          </div>
+          <div class="field">
+            <button type="button" id="btn-confirm-path" class="btn btn-primary">Devam Et</button>
+          </div>
         </div>
       </div>
 
-      <div id="view-findings" class="view-body">
-        <div class="filter-bar">
-          <span class="filter-label">Seviye Filtresi</span>
-          <button type="button" class="filter-pill active" data-severity="all">Tumu</button>
-          <button type="button" class="filter-pill" data-severity="critical">Critical</button>
-          <button type="button" class="filter-pill" data-severity="high">High</button>
-          <button type="button" class="filter-pill" data-severity="medium">Medium</button>
-          <button type="button" class="filter-pill" data-severity="low">Low</button>
+      <!-- Mod: YAML Yapistir -->
+      <div id="target-paste-panel" class="target-panel hidden">
+        <div class="paste-toolbar">
+          <span class="paste-hint">Asagiya bir GitHub Actions YAML dosyasi yapistir.</span>
+          <button type="button" id="btn-fill-sample-yaml" class="btn btn-ghost">Ornek Zafiyetli YAML Yukle</button>
         </div>
-        <div id="findings-empty" class="empty-state">
-          Yukaridan bir GitHub reposu secin veya hizli tarama butonlarindan birini calistirin.
+        <div class="field field-full">
+          <label for="input-yaml">Workflow YAML Icerigi</label>
+          <textarea id="input-yaml" rows="10" spellcheck="false" placeholder="on: pull_request_target&#10;jobs: ..."></textarea>
         </div>
-        <div class="table-wrap">
-          <table id="findings-table" class="data-table hidden">
-            <thead>
-              <tr>
-                <th>Seviye</th>
-                <th>Kural / CWE</th>
-                <th>Konum</th>
-                <th>Aciklama ve Cozum</th>
-              </tr>
-            </thead>
-            <tbody id="findings-tbody"></tbody>
-          </table>
+        <div class="stage-footer">
+          <button type="button" id="btn-confirm-paste" class="btn btn-primary">Devam Et</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ADIM 3: KURALLAR VE ESIK -->
+    <section id="step-3" class="panel wizard-stage hidden">
+      <div class="stage-header">
+        <div>
+          <span class="stage-kicker">Adim 3 / 4</span>
+          <h1 class="stage-title">Denetim hassasiyetini belirle</h1>
+          <p class="stage-desc">Hangi durumda hata verilecegini ve varsa atlanacak kurallari sec, sonra taramayi baslat.</p>
+        </div>
+        <button type="button" class="btn btn-ghost" data-go-step="2">Hedefi Degistir</button>
+      </div>
+
+      <div class="step3-grid">
+        <div class="config-block">
+          <h2 class="config-heading">Hata Verme Seviyesi</h2>
+          <p class="config-sub">Bulgular her zaman raporlanir; bu secim sadece cikis kodunun ne zaman basarisiz sayilacagini belirler.</p>
+          <div id="failon-cards" class="failon-cards" role="radiogroup" aria-label="Hata Verme Seviyesi">
+            <button type="button" class="radio-card" data-fail-on="none">
+              <span class="radio-title">Sadece Raporla</span>
+              <span class="radio-desc">Bulgu ciksa bile hata kodu dondurme</span>
+            </button>
+            <button type="button" class="radio-card" data-fail-on="critical">
+              <span class="radio-title">Sadece Kritik Bulgularda</span>
+              <span class="radio-desc">Yalnizca en agir zafiyetlerde durdur</span>
+            </button>
+            <button type="button" class="radio-card active" data-fail-on="high">
+              <span class="radio-title">Yuksek ve Kritik (Onerilen)</span>
+              <span class="radio-desc">High veya Critical bulguda hata ver</span>
+            </button>
+            <button type="button" class="radio-card" data-fail-on="medium">
+              <span class="radio-title">Orta ve Ustu</span>
+              <span class="radio-desc">Medium, High ve Critical bulgularda durdur</span>
+            </button>
+            <button type="button" class="radio-card" data-fail-on="low">
+              <span class="radio-title">Dusuk ve Ustu</span>
+              <span class="radio-desc">Timeout uyarilari dahil hata ver</span>
+            </button>
+            <button type="button" class="radio-card" data-fail-on="info">
+              <span class="radio-title">En Kati Mod</span>
+              <span class="radio-desc">Tum bulgularda hata kodu dondur</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="config-block">
+          <div class="config-heading-row">
+            <div>
+              <h2 class="config-heading">Haric Tutulacak Kurallar</h2>
+              <p class="config-sub">Istersen bazi kurallari bu tarama disinda birakabilirsin.</p>
+            </div>
+            <button type="button" id="btn-ignore-clear" class="btn btn-ghost">Secimi Temizle</button>
+          </div>
+          <div id="ignore-options" class="ignore-checklist"></div>
         </div>
       </div>
 
-      <div id="view-terminal" class="view-body hidden">
-        <pre id="terminal-pre" class="code-output">Henuz cikti yok.</pre>
+      <div class="stage-footer">
+        <button type="button" class="btn btn-ghost" data-go-step="2">Onceki Adim</button>
+        <button type="button" id="btn-run-scan" class="btn btn-primary btn-lg">Taramayi Baslat</button>
       </div>
+    </section>
 
-      <div id="view-json" class="view-body hidden">
-        <pre id="json-pre" class="code-output">Henuz JSON raporu yok.</pre>
-      </div>
-
-      <div id="view-sarif" class="view-body hidden">
-        <pre id="sarif-pre" class="code-output">Henuz SARIF raporu yok.</pre>
-      </div>
-
-      <div id="view-rules" class="view-body hidden">
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Kural ID</th>
-                <th>Seviye</th>
-                <th>CWE</th>
-                <th>Baslik ve Onerilen Cozum</th>
-              </tr>
-            </thead>
-            <tbody id="rules-tbody"></tbody>
-          </table>
+    <!-- ADIM 4: GUVENLIK RAPORU -->
+    <section id="step-4" class="wizard-stage hidden">
+      <div class="command-strip" aria-label="Calistirilan komut ve durum">
+        <div class="command-left">
+          <span class="command-label">CLI</span>
+          <code id="executed-command">wfguard scan . --fail-on high</code>
+        </div>
+        <div class="command-right">
+          <span id="status-badge" class="status-badge status-idle">Hazir</span>
+          <button type="button" id="btn-copy-cmd" class="btn btn-ghost">Komutu Kopyala</button>
+          <button type="button" class="btn btn-secondary" data-go-step="3">Ayarlari Degistir</button>
+          <button type="button" id="btn-new-scan" class="btn btn-primary">Yeni Tarama</button>
         </div>
       </div>
+
+      <section class="summary-grid" aria-label="Tarama Ozeti">
+        <div class="metric-card">
+          <span class="metric-label">Taranan Dosya</span>
+          <strong id="kpi-files" class="metric-value">-</strong>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Toplam Bulgu</span>
+          <strong id="kpi-total" class="metric-value">-</strong>
+        </div>
+        <div class="metric-card metric-card-alert">
+          <span class="metric-label">Critical / High</span>
+          <strong id="kpi-crit-high" class="metric-value">-</strong>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Bastirilan</span>
+          <strong id="kpi-suppressed" class="metric-value">-</strong>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Cikis Kodu</span>
+          <strong id="kpi-exit" class="metric-value">-</strong>
+        </div>
+      </section>
+
+      <section class="panel results-panel">
+        <div class="results-header">
+          <div class="view-tabs" role="tablist">
+            <button type="button" role="tab" class="view-tab active" data-view="findings">Bulgular</button>
+            <button type="button" role="tab" class="view-tab" data-view="terminal">Terminal</button>
+            <button type="button" role="tab" class="view-tab" data-view="json">JSON</button>
+            <button type="button" role="tab" class="view-tab" data-view="sarif">SARIF v2.1.0</button>
+            <button type="button" role="tab" class="view-tab" data-view="rules">Kural Katalogu</button>
+          </div>
+
+          <div class="export-actions">
+            <button type="button" id="btn-download-json" class="btn btn-ghost" disabled>JSON Indir</button>
+            <button type="button" id="btn-download-sarif" class="btn btn-ghost" disabled>SARIF Indir</button>
+          </div>
+        </div>
+
+        <div id="view-findings" class="view-body">
+          <div class="filter-bar">
+            <span class="filter-label">Seviye Filtresi</span>
+            <button type="button" class="filter-pill active" data-severity="all">Tumu</button>
+            <button type="button" class="filter-pill" data-severity="critical">Critical</button>
+            <button type="button" class="filter-pill" data-severity="high">High</button>
+            <button type="button" class="filter-pill" data-severity="medium">Medium</button>
+            <button type="button" class="filter-pill" data-severity="low">Low</button>
+          </div>
+          <div id="findings-empty" class="empty-state">Tarama sonuclari burada gorunecek.</div>
+          <div class="table-wrap">
+            <table id="findings-table" class="data-table hidden">
+              <thead>
+                <tr>
+                  <th>Seviye</th>
+                  <th>Kural / CWE</th>
+                  <th>Konum</th>
+                  <th>Aciklama ve Cozum</th>
+                </tr>
+              </thead>
+              <tbody id="findings-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="view-terminal" class="view-body hidden">
+          <pre id="terminal-pre" class="code-output">Henuz cikti yok.</pre>
+        </div>
+
+        <div id="view-json" class="view-body hidden">
+          <pre id="json-pre" class="code-output">Henuz JSON raporu yok.</pre>
+        </div>
+
+        <div id="view-sarif" class="view-body hidden">
+          <pre id="sarif-pre" class="code-output">Henuz SARIF raporu yok.</pre>
+        </div>
+
+        <div id="view-rules" class="view-body hidden">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Kural ID</th>
+                  <th>Seviye</th>
+                  <th>CWE</th>
+                  <th>Aciklama ve Onerilen Cozum</th>
+                </tr>
+              </thead>
+              <tbody id="rules-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
     </section>
   </main>
 

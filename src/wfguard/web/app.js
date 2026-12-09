@@ -14,51 +14,90 @@
     "WFG-010": "Job icin zaman asimi (timeout-minutes) tanimlanmamis",
   };
 
+  const FAIL_ON_LABELS_TR = {
+    none: "Sadece Raporla",
+    critical: "Sadece Kritik",
+    high: "Yuksek ve Kritik",
+    medium: "Orta ve Ustu",
+    low: "Dusuk ve Ustu",
+    info: "En Kati Mod",
+  };
+
+  const MODE_LABELS_TR = {
+    github: "GitHub Reposu",
+    path: "Yerel Dosya / Klasor",
+    paste: "YAML Yapistir",
+  };
+
+  const SAMPLE_VULNERABLE_YAML = [
+    "name: Demo CI",
+    "on:",
+    "  pull_request_target:",
+    "    types: [opened]",
+    "permissions: write-all",
+    "jobs:",
+    "  build:",
+    "    runs-on: ubuntu-latest",
+    "    steps:",
+    "      - uses: actions/checkout@v4",
+    "        with:",
+    "          ref: ${{ github.event.pull_request.head.sha }}",
+    "      - run: echo \"PR: ${{ github.event.pull_request.title }}\"",
+  ].join("\n");
+
   const state = {
-    mode: "github",
+    currentStep: 1,
+    maxReachedStep: 1,
+    mode: null,
+    targetLabel: "-",
+    failOn: "high",
+    ignoredRules: new Set(),
     activeView: "findings",
     severityFilter: "all",
     lastScan: null,
-    rulesLoaded: false,
     repos: [],
-    ignoredRules: new Set(),
+    rulesLoaded: false,
   };
 
   const els = {
     githubBadge: document.getElementById("github-badge"),
     workspaceBadge: document.getElementById("workspace-badge"),
-    modeGithubTab: document.getElementById("mode-github-tab"),
-    modePathTab: document.getElementById("mode-path-tab"),
-    modePasteTab: document.getElementById("mode-paste-tab"),
-    githubGroup: document.getElementById("github-input-group"),
-    pathGroup: document.getElementById("path-input-group"),
-    pasteGroup: document.getElementById("paste-input-group"),
+    cardGithubMeta: document.getElementById("card-github-meta"),
+    btnOpenRules: document.getElementById("btn-open-rules"),
+    btnResetWizard: document.getElementById("btn-reset-wizard"),
+    crumbMode: document.getElementById("crumb-mode"),
+    crumbTarget: document.getElementById("crumb-target"),
+    crumbFailOn: document.getElementById("crumb-failon"),
+    crumbIgnore: document.getElementById("crumb-ignore"),
+    noticeBanner: document.getElementById("notice-banner"),
+    errorBanner: document.getElementById("error-banner"),
+    step2Title: document.getElementById("step2-title"),
+    step2Desc: document.getElementById("step2-desc"),
+    targetGithubPanel: document.getElementById("target-github-panel"),
+    targetPathPanel: document.getElementById("target-path-panel"),
+    targetPastePanel: document.getElementById("target-paste-panel"),
     inputRepoSearch: document.getElementById("input-repo-search"),
     inputGithubToken: document.getElementById("input-github-token"),
     btnFetchRepos: document.getElementById("btn-fetch-repos"),
-    selectGithubRepo: document.getElementById("select-github-repo"),
     repoCount: document.getElementById("repo-count"),
+    repoCards: document.getElementById("repo-cards"),
     inputGithubRepo: document.getElementById("input-github-repo"),
     inputGithubRef: document.getElementById("input-github-ref"),
-    scanForm: document.getElementById("scan-form"),
+    btnConfirmGithub: document.getElementById("btn-confirm-github"),
     inputPath: document.getElementById("input-path"),
+    btnConfirmPath: document.getElementById("btn-confirm-path"),
     inputYaml: document.getElementById("input-yaml"),
-    inputFailOn: document.getElementById("input-fail-on"),
-    ignorePicker: document.getElementById("ignore-picker"),
-    btnIgnoreToggle: document.getElementById("btn-ignore-toggle"),
-    ignoreSummary: document.getElementById("ignore-summary"),
-    ignoreMenu: document.getElementById("ignore-menu"),
-    btnIgnoreClear: document.getElementById("btn-ignore-clear"),
+    btnFillSampleYaml: document.getElementById("btn-fill-sample-yaml"),
+    btnConfirmPaste: document.getElementById("btn-confirm-paste"),
     ignoreOptions: document.getElementById("ignore-options"),
+    btnIgnoreClear: document.getElementById("btn-ignore-clear"),
     btnRunScan: document.getElementById("btn-run-scan"),
-    btnLoadRules: document.getElementById("btn-load-rules"),
+    btnNewScan: document.getElementById("btn-new-scan"),
     btnCopyCmd: document.getElementById("btn-copy-cmd"),
     btnDownloadJson: document.getElementById("btn-download-json"),
     btnDownloadSarif: document.getElementById("btn-download-sarif"),
     executedCommand: document.getElementById("executed-command"),
     statusBadge: document.getElementById("status-badge"),
-    noticeBanner: document.getElementById("notice-banner"),
-    errorBanner: document.getElementById("error-banner"),
     kpiFiles: document.getElementById("kpi-files"),
     kpiTotal: document.getElementById("kpi-total"),
     kpiCritHigh: document.getElementById("kpi-crit-high"),
@@ -78,9 +117,11 @@
     return token ? { "X-GitHub-Token": token } : {};
   }
 
-  function setStatus(label, kind) {
-    els.statusBadge.textContent = label;
-    els.statusBadge.className = "status-badge status-" + kind;
+  function createTextEl(tag, className, text) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    el.textContent = text;
+    return el;
   }
 
   function showNotice(message) {
@@ -103,24 +144,67 @@
     els.errorBanner.classList.remove("hidden");
   }
 
-  function setMode(mode) {
+  function setStatus(label, kind) {
+    els.statusBadge.textContent = label;
+    els.statusBadge.className = "status-badge status-" + kind;
+  }
+
+  function updateSummaryCrumbs() {
+    els.crumbMode.textContent = state.mode ? MODE_LABELS_TR[state.mode] : "Secilmedi";
+    els.crumbTarget.textContent = state.targetLabel || "-";
+    els.crumbFailOn.textContent = FAIL_ON_LABELS_TR[state.failOn] || state.failOn;
+    els.crumbIgnore.textContent = state.ignoredRules.size === 0
+      ? "Yok"
+      : Array.from(state.ignoredRules).sort().join(", ");
+  }
+
+  function goToStep(stepNum) {
+    state.currentStep = stepNum;
+    if (stepNum > state.maxReachedStep) {
+      state.maxReachedStep = stepNum;
+    }
+
+    [1, 2, 3, 4].forEach((n) => {
+      const stage = document.getElementById("step-" + n);
+      if (stage) {
+        stage.classList.toggle("hidden", n !== stepNum);
+      }
+      const navBtn = document.querySelector("[data-step-nav='" + n + "']");
+      if (navBtn) {
+        navBtn.classList.toggle("active", n === stepNum);
+        navBtn.classList.toggle("completed", n < stepNum || (n < state.maxReachedStep && n !== stepNum));
+        navBtn.disabled = n > state.maxReachedStep;
+      }
+    });
+
+    updateSummaryCrumbs();
+  }
+
+  function selectMode(mode) {
     state.mode = mode;
-    const isGithub = mode === "github";
-    const isPath = mode === "path";
-    const isPaste = mode === "paste";
+    showNotice("");
+    showError("");
 
-    els.modeGithubTab.classList.toggle("active", isGithub);
-    els.modePathTab.classList.toggle("active", isPath);
-    els.modePasteTab.classList.toggle("active", isPaste);
-    els.modeGithubTab.setAttribute("aria-selected", String(isGithub));
-    els.modePathTab.setAttribute("aria-selected", String(isPath));
-    els.modePasteTab.setAttribute("aria-selected", String(isPaste));
+    document.querySelectorAll("[data-choose-mode]").forEach((card) => {
+      card.classList.toggle("selected", card.dataset.chooseMode === mode);
+    });
 
-    els.githubGroup.classList.toggle("hidden", !isGithub);
-    els.pathGroup.classList.toggle("hidden", !isPath);
-    els.pasteGroup.classList.toggle("hidden", !isPaste);
+    els.targetGithubPanel.classList.toggle("hidden", mode !== "github");
+    els.targetPathPanel.classList.toggle("hidden", mode !== "path");
+    els.targetPastePanel.classList.toggle("hidden", mode !== "paste");
 
-    els.btnRunScan.textContent = isGithub ? "Secili Repoyu Tara" : "Taramayi Baslat";
+    if (mode === "github") {
+      els.step2Title.textContent = "GitHub reposunu sec";
+      els.step2Desc.textContent = "Listeden bir repoya tikladiginda otomatik olarak kural ayarlarina gecilir.";
+    } else if (mode === "path") {
+      els.step2Title.textContent = "Yerel hedef yolu sec";
+      els.step2Desc.textContent = "Hazir senaryolardan birine tikla veya ozel klasor/dosya yolu yaz.";
+    } else {
+      els.step2Title.textContent = "Workflow YAML kodunu gir";
+      els.step2Desc.textContent = "Kodu yapistirip Devam Et dediginde kural secim ekranina gecilir.";
+    }
+
+    goToStep(2);
   }
 
   function setView(viewName) {
@@ -134,45 +218,94 @@
         node.classList.toggle("hidden", name !== viewName);
       }
     });
-    if (viewName === "rules" && !state.rulesLoaded) {
-      loadRules(true);
+  }
+
+  function renderRepoCards() {
+    const query = els.inputRepoSearch.value.trim().toLowerCase();
+    const filtered = query
+      ? state.repos.filter(
+          (r) =>
+            r.full_name.toLowerCase().includes(query) ||
+            (r.description && r.description.toLowerCase().includes(query)),
+        )
+      : state.repos;
+
+    els.repoCards.textContent = "";
+    els.repoCount.textContent = String(filtered.length);
+
+    if (filtered.length === 0) {
+      els.repoCards.appendChild(
+        createTextEl(
+          "div",
+          "empty-state",
+          state.repos.length === 0
+            ? "Repo listesi bos veya GitHub baglantisi kurulamadi."
+            : "Aramaya uyan repo bulunamadi.",
+        ),
+      );
+      return;
+    }
+
+    const selectedName = els.inputGithubRepo.value.trim();
+    for (const repo of filtered) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "repo-item" + (repo.full_name === selectedName ? " selected" : "");
+      btn.appendChild(createTextEl("span", "repo-item-name", repo.full_name));
+
+      const meta = document.createElement("div");
+      meta.className = "repo-item-meta";
+      meta.appendChild(createTextEl("span", "", repo.private ? "private" : "public"));
+      meta.appendChild(createTextEl("span", "", "branch: " + repo.default_branch));
+      btn.appendChild(meta);
+
+      btn.addEventListener("click", () => {
+        els.inputGithubRepo.value = repo.full_name;
+        state.targetLabel = repo.full_name;
+        renderRepoCards();
+        showError("");
+        goToStep(3);
+      });
+      els.repoCards.appendChild(btn);
     }
   }
 
-  function setControlsDisabled(disabled) {
-    els.btnRunScan.disabled = disabled;
-    els.btnFetchRepos.disabled = disabled;
-    document.querySelectorAll("[data-preset]").forEach((btn) => {
-      btn.disabled = disabled;
-    });
-    els.btnLoadRules.disabled = disabled;
-  }
+  async function refreshGithubStatusAndRepos() {
+    els.githubBadge.textContent = "GitHub: baglaniyor...";
+    els.cardGithubMeta.textContent = "Baglanti kontrol ediliyor...";
+    try {
+      const statusResp = await fetch("/api/github/status", { headers: authHeaders() });
+      const statusData = await statusResp.json();
+      if (!statusResp.ok || !statusData.connected) {
+        els.githubBadge.textContent = "GitHub: bagli degil";
+        els.cardGithubMeta.textContent = "Token girerek veya acik repo yazarak kullanabilirsin";
+        if (statusData.error) {
+          showError(statusData.error);
+        }
+        return;
+      }
 
-  function createTextEl(tag, className, text) {
-    const el = document.createElement(tag);
-    if (className) el.className = className;
-    el.textContent = text;
-    return el;
-  }
+      els.githubBadge.textContent = "GitHub: " + statusData.user + " (" + statusData.source + ")";
 
-  function updateIgnoreSummary() {
-    const count = state.ignoredRules.size;
-    if (count === 0) {
-      els.ignoreSummary.textContent = "Tum kurallar aktif (secim yok)";
-    } else if (count === 1) {
-      const [only] = Array.from(state.ignoredRules);
-      els.ignoreSummary.textContent = "1 kural haric: " + only;
-    } else {
-      els.ignoreSummary.textContent = count + " kural haric tutuldu";
+      const reposResp = await fetch("/api/github/repos", { headers: authHeaders() });
+      const reposData = await reposResp.json();
+      if (!reposResp.ok) {
+        els.cardGithubMeta.textContent = "Repolar yuklenemedi";
+        showError(reposData.error || "Repolar cekilemedi.");
+        return;
+      }
+
+      state.repos = reposData.repos || [];
+      els.cardGithubMeta.textContent = state.repos.length + " repo erisime hazir";
+      renderRepoCards();
+    } catch (err) {
+      els.githubBadge.textContent = "GitHub: baglanti hatasi";
+      els.cardGithubMeta.textContent = "Baglanti hatasi";
+      showError("GitHub durumu alinamadi: " + err.message);
     }
   }
 
-  function setIgnoreMenuOpen(open) {
-    els.ignoreMenu.classList.toggle("hidden", !open);
-    els.btnIgnoreToggle.setAttribute("aria-expanded", String(open));
-  }
-
-  function renderIgnoreOptions(rules) {
+  function renderIgnoreChecklist(rules) {
     els.ignoreOptions.textContent = "";
     for (const r of rules) {
       const label = document.createElement("label");
@@ -188,7 +321,7 @@
         } else {
           state.ignoredRules.delete(r.rule_id);
         }
-        updateIgnoreSummary();
+        updateSummaryCrumbs();
       });
 
       const body = document.createElement("div");
@@ -206,76 +339,34 @@
       label.append(checkbox, body);
       els.ignoreOptions.appendChild(label);
     }
-    updateIgnoreSummary();
   }
 
-  function renderRepoList() {
-    const query = els.inputRepoSearch.value.trim().toLowerCase();
-    const filtered = query
-      ? state.repos.filter(
-          (r) =>
-            r.full_name.toLowerCase().includes(query) ||
-            (r.description && r.description.toLowerCase().includes(query)),
-        )
-      : state.repos;
-
-    els.selectGithubRepo.textContent = "";
-    els.repoCount.textContent = String(filtered.length);
-
-    if (filtered.length === 0) {
-      const opt = document.createElement("option");
-      opt.disabled = true;
-      opt.textContent = state.repos.length === 0
-        ? "Repo bulunamadi veya GitHub baglantisi yok"
-        : "Aramaya uyan repo yok";
-      els.selectGithubRepo.appendChild(opt);
-      return;
-    }
-
-    const currentSelected = els.inputGithubRepo.value.trim();
-    for (const repo of filtered) {
-      const opt = document.createElement("option");
-      opt.value = repo.full_name;
-      const vis = repo.private ? "private" : "public";
-      opt.textContent = repo.full_name + "  [" + vis + " | " + repo.default_branch + "]";
-      if (repo.full_name === currentSelected) {
-        opt.selected = true;
-      }
-      els.selectGithubRepo.appendChild(opt);
-    }
-  }
-
-  async function refreshGithubStatusAndRepos() {
-    showError("");
-    els.githubBadge.textContent = "GitHub: baglaniyor...";
+  async function loadRules() {
     try {
-      const statusResp = await fetch("/api/github/status", { headers: authHeaders() });
-      const statusData = await statusResp.json();
-      if (!statusResp.ok || !statusData.connected) {
-        els.githubBadge.textContent = "GitHub: bagli degil";
-        if (statusData.error) {
-          showError(statusData.error);
-        }
-        return;
-      }
+      const resp = await fetch("/api/rules");
+      const data = await resp.json();
+      const rules = data.rules || [];
+      renderIgnoreChecklist(rules);
 
-      els.githubBadge.textContent = "GitHub: " + statusData.user + " (" + statusData.source + ")";
-
-      const reposResp = await fetch("/api/github/repos", { headers: authHeaders() });
-      const reposData = await reposResp.json();
-      if (!reposResp.ok) {
-        showError(reposData.error || "Repolar cekilemedi.");
-        return;
+      els.rulesTbody.textContent = "";
+      for (const r of rules) {
+        const tr = document.createElement("tr");
+        const tdId = createTextEl("td", "mono-cell", r.rule_id);
+        const tdSev = document.createElement("td");
+        tdSev.appendChild(createTextEl("span", "sev-pill sev-" + r.severity, r.severity));
+        const tdCwe = createTextEl("td", "mono-cell", r.cwe);
+        const tdDesc = document.createElement("td");
+        const trSummary = RULE_DESCRIPTIONS_TR[r.rule_id] || r.title;
+        tdDesc.appendChild(createTextEl("div", "finding-msg", trSummary));
+        tdDesc.appendChild(
+          createTextEl("div", "finding-fix", r.description + " Cozum: " + r.remediation),
+        );
+        tr.append(tdId, tdSev, tdCwe, tdDesc);
+        els.rulesTbody.appendChild(tr);
       }
-
-      state.repos = reposData.repos || [];
-      if (!els.inputGithubRepo.value.trim() && state.repos.length > 0) {
-        els.inputGithubRepo.value = state.repos[0].full_name;
-      }
-      renderRepoList();
+      state.rulesLoaded = true;
     } catch (err) {
-      els.githubBadge.textContent = "GitHub: baglanti hatasi";
-      showError("GitHub durumu alinamadi: " + err.message);
+      showError("Kurallar yuklenemedi: " + err.message);
     }
   }
 
@@ -289,8 +380,7 @@
     els.findingsTbody.textContent = "";
 
     if (!state.lastScan) {
-      els.findingsEmpty.textContent =
-        "Yukaridan bir GitHub reposu secin veya hizli tarama butonlarindan birini calistirin.";
+      els.findingsEmpty.textContent = "Tarama sonuclari burada gorunecek.";
       els.findingsEmpty.classList.remove("hidden");
       els.findingsTable.classList.add("hidden");
       return;
@@ -375,21 +465,17 @@
     renderFindings();
   }
 
-  async function runScan(overridePath) {
-    setIgnoreMenuOpen(false);
+  async function runScan() {
     const payload = {
-      fail_on: els.inputFailOn.value,
+      fail_on: state.failOn,
       ignore: Array.from(state.ignoredRules).sort().join(","),
     };
 
-    if (typeof overridePath === "string") {
-      setMode("path");
-      els.inputPath.value = overridePath;
-      payload.path = overridePath;
-    } else if (state.mode === "github") {
+    if (state.mode === "github") {
       const repoName = els.inputGithubRepo.value.trim();
       if (!repoName) {
         showError("Lutfen listeden bir GitHub reposu secin veya owner/repo girin.");
+        goToStep(2);
         return;
       }
       payload.github_repo = repoName;
@@ -401,6 +487,7 @@
       const yamlText = els.inputYaml.value;
       if (!yamlText.trim()) {
         showError("Lutfen taranacak YAML icerigini yapistirin.");
+        goToStep(2);
         return;
       }
       payload.yaml_content = yamlText;
@@ -410,7 +497,10 @@
 
     showNotice("");
     showError("");
-    setControlsDisabled(true);
+    els.btnRunScan.disabled = true;
+    els.btnRunScan.textContent = "Tarama Calisiyor...";
+    goToStep(4);
+    setView("findings");
     setStatus("Calisiyor...", "running");
 
     try {
@@ -433,55 +523,8 @@
       setStatus("Baglanti Hatasi", "err");
       showError("Sunucuya ulasilamadi: " + err.message);
     } finally {
-      setControlsDisabled(false);
-    }
-  }
-
-  async function loadRules(interactive) {
-    if (interactive) {
-      setControlsDisabled(true);
-      setStatus("Kurallar Yukleniyor...", "running");
-    }
-    try {
-      const resp = await fetch("/api/rules");
-      const data = await resp.json();
-      const rules = data.rules || [];
-      renderIgnoreOptions(rules);
-
-      els.rulesTbody.textContent = "";
-      for (const r of rules) {
-        const tr = document.createElement("tr");
-        const tdId = createTextEl("td", "mono-cell", r.rule_id);
-        const tdSev = document.createElement("td");
-        tdSev.appendChild(createTextEl("span", "sev-pill sev-" + r.severity, r.severity));
-        const tdCwe = createTextEl("td", "mono-cell", r.cwe);
-        const tdDesc = document.createElement("td");
-        const trSummary = RULE_DESCRIPTIONS_TR[r.rule_id] || r.title;
-        tdDesc.appendChild(createTextEl("div", "finding-msg", trSummary));
-        tdDesc.appendChild(
-          createTextEl("div", "finding-fix", r.description + " Cozum: " + r.remediation),
-        );
-        tr.append(tdId, tdSev, tdCwe, tdDesc);
-        els.rulesTbody.appendChild(tr);
-      }
-
-      if (interactive) {
-        els.executedCommand.textContent = data.command || "wfguard rules";
-        if (data.terminal_output) {
-          els.terminalPre.textContent = data.terminal_output;
-        }
-        setStatus("Hazir (Exit " + data.exit_code + ")", "ok");
-      }
-      state.rulesLoaded = true;
-    } catch (err) {
-      if (interactive) {
-        setStatus("Hata", "err");
-        showError("Kurallar yuklenemedi: " + err.message);
-      }
-    } finally {
-      if (interactive) {
-        setControlsDisabled(false);
-      }
+      els.btnRunScan.disabled = false;
+      els.btnRunScan.textContent = "Taramayi Baslat";
     }
   }
 
@@ -507,13 +550,91 @@
     }
   }
 
-  els.modeGithubTab.addEventListener("click", () => setMode("github"));
-  els.modePathTab.addEventListener("click", () => setMode("path"));
-  els.modePasteTab.addEventListener("click", () => setMode("paste"));
+  function resetWizard() {
+    state.mode = null;
+    state.targetLabel = "-";
+    state.maxReachedStep = 1;
+    showNotice("");
+    showError("");
+    document.querySelectorAll("[data-choose-mode]").forEach((c) => c.classList.remove("selected"));
+    goToStep(1);
+  }
 
-  els.btnIgnoreToggle.addEventListener("click", () => {
-    const willOpen = els.ignoreMenu.classList.contains("hidden");
-    setIgnoreMenuOpen(willOpen);
+  // Event bindings
+  document.querySelectorAll("[data-choose-mode]").forEach((card) => {
+    card.addEventListener("click", () => selectMode(card.dataset.chooseMode));
+  });
+
+  document.querySelectorAll("[data-step-nav]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = Number(btn.dataset.stepNav);
+      if (target <= state.maxReachedStep) {
+        goToStep(target);
+      }
+    });
+  });
+
+  document.querySelectorAll("[data-go-step]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      goToStep(Number(btn.dataset.goStep));
+    });
+  });
+
+  els.inputRepoSearch.addEventListener("input", renderRepoCards);
+  els.btnFetchRepos.addEventListener("click", refreshGithubStatusAndRepos);
+
+  els.btnConfirmGithub.addEventListener("click", () => {
+    const repo = els.inputGithubRepo.value.trim();
+    if (!repo) {
+      showError("Lutfen listeden bir repo secin veya owner/repo girin.");
+      return;
+    }
+    showError("");
+    const refVal = els.inputGithubRef.value.trim();
+    state.targetLabel = refVal ? repo + "@" + refVal : repo;
+    goToStep(3);
+  });
+
+  document.querySelectorAll("[data-quick-path]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const pathVal = btn.dataset.quickPath;
+      els.inputPath.value = pathVal;
+      state.targetLabel = pathVal;
+      showError("");
+      goToStep(3);
+    });
+  });
+
+  els.btnConfirmPath.addEventListener("click", () => {
+    const pathVal = els.inputPath.value.trim() || ".";
+    els.inputPath.value = pathVal;
+    state.targetLabel = pathVal;
+    showError("");
+    goToStep(3);
+  });
+
+  els.btnFillSampleYaml.addEventListener("click", () => {
+    els.inputYaml.value = SAMPLE_VULNERABLE_YAML;
+  });
+
+  els.btnConfirmPaste.addEventListener("click", () => {
+    if (!els.inputYaml.value.trim()) {
+      showError("Devam etmek icin YAML icerigi yapistirin.");
+      return;
+    }
+    showError("");
+    state.targetLabel = "<yapistirilan YAML>";
+    goToStep(3);
+  });
+
+  document.querySelectorAll("[data-fail-on]").forEach((card) => {
+    card.addEventListener("click", () => {
+      state.failOn = card.dataset.failOn;
+      document.querySelectorAll("[data-fail-on]").forEach((c) => {
+        c.classList.toggle("active", c === card);
+      });
+      updateSummaryCrumbs();
+    });
   });
 
   els.btnIgnoreClear.addEventListener("click", () => {
@@ -521,39 +642,17 @@
     els.ignoreOptions.querySelectorAll("input[type='checkbox']").forEach((cb) => {
       cb.checked = false;
     });
-    updateIgnoreSummary();
+    updateSummaryCrumbs();
   });
 
-  document.addEventListener("click", (event) => {
-    if (!els.ignorePicker.contains(event.target)) {
-      setIgnoreMenuOpen(false);
-    }
-  });
+  els.btnRunScan.addEventListener("click", runScan);
+  els.btnResetWizard.addEventListener("click", resetWizard);
+  els.btnNewScan.addEventListener("click", resetWizard);
 
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") {
-      setIgnoreMenuOpen(false);
-    }
-  });
-
-  els.inputRepoSearch.addEventListener("input", renderRepoList);
-
-  els.selectGithubRepo.addEventListener("change", () => {
-    if (els.selectGithubRepo.value) {
-      els.inputGithubRepo.value = els.selectGithubRepo.value;
-    }
-  });
-
-  els.selectGithubRepo.addEventListener("dblclick", () => {
-    if (els.selectGithubRepo.value) {
-      els.inputGithubRepo.value = els.selectGithubRepo.value;
-      setView("findings");
-      runScan();
-    }
-  });
-
-  els.btnFetchRepos.addEventListener("click", () => {
-    refreshGithubStatusAndRepos();
+  els.btnOpenRules.addEventListener("click", () => {
+    state.maxReachedStep = 4;
+    goToStep(4);
+    setView("rules");
   });
 
   document.querySelectorAll(".view-tab").forEach((tab) => {
@@ -568,24 +667,6 @@
       });
       renderFindings();
     });
-  });
-
-  document.querySelectorAll("[data-preset]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      setView("findings");
-      runScan(btn.dataset.preset);
-    });
-  });
-
-  els.btnLoadRules.addEventListener("click", () => {
-    setView("rules");
-    loadRules(true);
-  });
-
-  els.scanForm.addEventListener("submit", (event) => {
-    event.preventDefault();
-    setView("findings");
-    runScan();
   });
 
   els.btnCopyCmd.addEventListener("click", async () => {
@@ -619,6 +700,7 @@
   });
 
   initHealth();
-  loadRules(false);
+  loadRules();
   refreshGithubStatusAndRepos();
+  goToStep(1);
 })();
