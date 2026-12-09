@@ -4,15 +4,26 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>wfguard | Workflow Security Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
   <link rel="stylesheet" href="/app.css">
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand-group">
-        <span class="brand-mark">wfguard</span>
-        <span class="brand-sub">GitHub Actions Security Console</span>
-        <span id="github-badge" class="meta-pill">GitHub: kontrol ediliyor...</span>
+        <div class="brand-lockup">
+          <span class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.6 12 23C16.6 21.6 20 16.8 20 11.5V5.5L12 2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="M9 12.2L11.2 14.4L15.5 9.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="brand-mark">wfguard</span>
+        </div>
+        <span class="brand-sub">Workflow Security Console</span>
+        <span id="github-badge" class="meta-pill meta-pill-accent">GitHub: kontrol ediliyor...</span>
         <span id="workspace-badge" class="meta-pill">Workspace: yukleniyor...</span>
       </div>
       <div class="preset-actions" aria-label="Hizli tarama komutlari">
@@ -26,10 +37,12 @@
 
   <main class="container">
     <section class="panel control-panel" aria-label="Tarama Ayarlari">
-      <div class="mode-tabs" role="tablist">
-        <button type="button" role="tab" id="mode-github-tab" class="mode-tab active" aria-selected="true">GitHub Repolarim</button>
-        <button type="button" role="tab" id="mode-path-tab" class="mode-tab" aria-selected="false">Yerel Dosya / Klasor</button>
-        <button type="button" role="tab" id="mode-paste-tab" class="mode-tab" aria-selected="false">YAML Yapistir</button>
+      <div class="panel-top-row">
+        <div class="mode-tabs" role="tablist">
+          <button type="button" role="tab" id="mode-github-tab" class="mode-tab active" aria-selected="true">GitHub Repolarim</button>
+          <button type="button" role="tab" id="mode-path-tab" class="mode-tab" aria-selected="false">Yerel Dosya / Klasor</button>
+          <button type="button" role="tab" id="mode-paste-tab" class="mode-tab" aria-selected="false">YAML Yapistir</button>
+        </div>
       </div>
 
       <form id="scan-form" class="scan-form">
@@ -37,7 +50,7 @@
           <div class="github-toolbar">
             <div class="field field-grow">
               <label for="input-repo-search">Repolarda Ara</label>
-              <input id="input-repo-search" type="text" placeholder="Repo adi ile filtrele..." autocomplete="off">
+              <input id="input-repo-search" type="text" placeholder="Repo adi veya aciklama ile filtrele..." autocomplete="off">
             </div>
             <div class="field">
               <label for="input-github-token">Opsiyonel Token (PAT)</label>
@@ -102,7 +115,7 @@
 
     <section class="command-strip" aria-label="Calistirilan komut ve durum">
       <div class="command-left">
-        <span class="command-label">Arka Plan Komutu</span>
+        <span class="command-label">CLI</span>
         <code id="executed-command">wfguard scan --github owner/repo --fail-on high</code>
       </div>
       <div class="command-right">
@@ -123,7 +136,7 @@
         <span class="metric-label">Toplam Bulgu</span>
         <strong id="kpi-total" class="metric-value">-</strong>
       </div>
-      <div class="metric-card">
+      <div class="metric-card metric-card-alert">
         <span class="metric-label">Critical / High</span>
         <strong id="kpi-crit-high" class="metric-value">-</strong>
       </div>
@@ -155,7 +168,7 @@
 
       <div id="view-findings" class="view-body">
         <div class="filter-bar">
-          <span class="filter-label">Seviye Filtresi:</span>
+          <span class="filter-label">Seviye Filtresi</span>
           <button type="button" class="filter-pill active" data-severity="all">Tumu</button>
           <button type="button" class="filter-pill" data-severity="critical">Critical</button>
           <button type="button" class="filter-pill" data-severity="high">High</button>
