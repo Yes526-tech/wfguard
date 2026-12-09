@@ -12,6 +12,7 @@ from wfguard.engine import scan_paths
 from wfguard.models import Severity
 from wfguard.reporters import render_json, render_sarif, render_terminal
 from wfguard.rules import ALL_RULES
+from wfguard.server import serve_panel
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -78,6 +79,33 @@ def _build_parser() -> argparse.ArgumentParser:
     subparsers.add_parser(
         "rules",
         help="List all built-in security rules.",
+    )
+
+    ui_cmd = subparsers.add_parser(
+        "ui",
+        help="Start the local interactive web panel.",
+    )
+    ui_cmd.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="Host interface to bind (default: 127.0.0.1).",
+    )
+    ui_cmd.add_argument(
+        "--port",
+        type=int,
+        default=8765,
+        help="TCP port to listen on (default: 8765).",
+    )
+    ui_cmd.add_argument(
+        "--workspace",
+        type=Path,
+        default=Path("."),
+        help="Default workspace directory for relative scan paths (default: current directory).",
+    )
+    ui_cmd.add_argument(
+        "--open",
+        action="store_true",
+        help="Open the panel URL in the default web browser.",
     )
     return parser
 
@@ -146,6 +174,14 @@ def main(argv: list[str] | None = None) -> int:
         return _run_rules()
     if args.command == "scan":
         return _run_scan(args)
+    if args.command == "ui":
+        serve_panel(
+            host=args.host,
+            port=args.port,
+            workspace_dir=args.workspace,
+            open_browser=args.open,
+        )
+        return 0
     return 2
 
 

@@ -1,0 +1,311 @@
+"""Local HTTP server backing the wfguard interactive web panel."""
+
+from __future__ import annotations
+
+import json
+import re
+import shlex
+import subprocess
+import sys
+import tempfile
+import webbrowser
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from importlib import resources
+from pathlib import Path
+from typing import Any
+
+from wfguard import __version__
+from wfguard.rules import ALL_RULES
+
+_VALID_FAIL_ON = {"info", "low", "medium", "high", "critical", "none"}
+_RULE_TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]+$")
+_MAX_BODY_BYTES = 1_048_576  # 1 MiB
+_DEFAULT_TIMEOUT_SECONDS = 30
+
+
+def _read_web_asset(filename: str) -> bytes:
+    """Load a static web asset packaged inside wfguard.web."""
+    asset = resources.files("wfguard").joinpath("web", filename)
+    return asset.read_bytes()
+
+
+def _sanitize_ignore(raw_ignore: str) -> list[str]:
+    """Validate and normalize comma-separated rule IDs."""
+    tokens: list[str] = []
+    for part in raw_ignore.split(","):
+        cleaned = part.strip().upper()
+        if cleaned:
+            if not _RULE_TOKEN_RE.match(cleaned):
+                raise ValueError(f"Invalid rule ID format: '{part.strip()}'")
+            tokens.append(cleaned)
+    return tokens
+
+
+def _run_cli(args: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
+    """Execute wfguard CLI safely as a subprocess without a shell."""
+    cmd = [sys.executable, "-m", "wfguard.cli", *args]
+    return subprocess.run(  # noqa: S603
+        cmd,
+        cwd=str(cwd),
+        capture_output=True,
+        text=True,
+        timeout=_DEFAULT_TIMEOUT_SECONDS,
+        check=False,
+    )
+
+
+def execute_scan_request(
+    payload: dict[str, Any],
+    workspace_dir: Path,
+) -> tuple[int, dict[str, Any]]:
+    """Run wfguard scan in the background for either a filesystem path or pasted YAML."""
+    fail_on = str(payload.get("fail_on", "high")).strip().lower()
+    if fail_on not in _VALID_FAIL_ON:
+        return HTTPStatus.BAD_REQUEST, {"error": f"Invalid fail_on value: '{fail_on}'"}
+
+    try:
+        ignore_tokens = _sanitize_ignore(str(payload.get("ignore", "")))
+    except ValueError as exc:
+        return HTTPStatus.BAD_REQUEST, {"error": str(exc)}
+
+    yaml_content = payload.get("yaml_content")
+    raw_path = str(payload.get("path", ".")).strip() or "."
+
+    temp_file: Path | None = None
+    try:
+        if isinstance(yaml_content, str) and yaml_content.strip():
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                suffix=".yml",
+                prefix="wfguard-paste-",
+                encoding="utf-8",
+                delete=False,
+            ) as handle:
+                handle.write(yaml_content)
+                temp_file = Path(handle.name)
+            scan_target = str(temp_file)
+            display_target = "<pasted-workflow.yml>"
+        else:
+            scan_target = raw_path
+            display_target = raw_path
+
+        common_args = ["scan", scan_target, "--fail-on", fail_on]
+        if ignore_tokens:
+            common_args.extend(["--ignore", ",".join(ignore_tokens)])
+
+        json_proc = _run_cli([*common_args, "--format", "json"], cwd=workspace_dir)
+        term_proc = _run_cli(
+            [*common_args, "--format", "terminal", "--no-color"], cwd=workspace_dir
+        )
+        sarif_proc = _run_cli(
+            ["scan", scan_target, "--format", "sarif", "--fail-on", "none"],
+            cwd=workspace_dir,
+        )
+
+        display_args = ["wfguard", "scan", display_target, "--fail-on", fail_on]
+        if ignore_tokens:
+            display_args.extend(["--ignore", ",".join(ignore_tokens)])
+        display_command = " ".join(shlex.quote(part) for part in display_args)
+
+        if json_proc.returncode == 2 and not json_proc.stdout.strip():
+            return HTTPStatus.BAD_REQUEST, {
+                "command": display_command,
+                "exit_code": json_proc.returncode,
+                "error": json_proc.stderr.strip() or "Scan failed.",
+            }
+
+        try:
+            json_report = json.loads(json_proc.stdout)
+        except json.JSONDecodeError:
+            return HTTPStatus.INTERNAL_SERVER_ERROR, {
+                "command": display_command,
+                "exit_code": json_proc.returncode,
+                "error": json_proc.stderr.strip() or "Unexpected non-JSON CLI output.",
+            }
+
+        if temp_file is not None:
+            temp_str = str(temp_file)
+            json_report["files"] = [
+                display_target if f == temp_str else f for f in json_report.get("files", [])
+            ]
+            for finding in json_report.get("findings", []):
+                if finding.get("file_path") == temp_str:
+                    finding["file_path"] = display_target
+            for err in json_report.get("errors", []):
+                if err.get("file_path") == temp_str:
+                    err["file_path"] = display_target
+
+        terminal_output = term_proc.stdout
+        if temp_file is not None:
+            terminal_output = terminal_output.replace(str(temp_file), display_target)
+
+        sarif_output = sarif_proc.stdout
+        if temp_file is not None:
+            sarif_output = sarif_output.replace(str(temp_file), display_target)
+
+        return HTTPStatus.OK, {
+            "command": display_command,
+            "exit_code": json_proc.returncode,
+            "stderr": json_proc.stderr.strip(),
+            "report": json_report,
+            "terminal_output": terminal_output,
+            "sarif_output": sarif_output,
+        }
+    except subprocess.TimeoutExpired:
+        return HTTPStatus.GATEWAY_TIMEOUT, {"error": "Background scan command timed out."}
+    finally:
+        if temp_file is not None and temp_file.exists():
+            temp_file.unlink(missing_ok=True)
+
+
+def execute_rules_request(workspace_dir: Path) -> dict[str, Any]:
+    """Run 'wfguard rules' in the background and combine with structured rule metadata."""
+    proc = _run_cli(["rules"], cwd=workspace_dir)
+    return {
+        "command": "wfguard rules",
+        "exit_code": proc.returncode,
+        "terminal_output": proc.stdout,
+        "rules": [
+            {
+                "rule_id": r.metadata.rule_id,
+                "title": r.metadata.title,
+                "severity": r.metadata.severity.value,
+                "cwe": r.metadata.cwe,
+                "description": r.metadata.description,
+                "remediation": r.metadata.remediation,
+            }
+            for r in ALL_RULES
+        ],
+    }
+
+
+def make_handler(workspace_dir: Path) -> type[BaseHTTPRequestHandler]:
+    """Create a request handler bound to workspace_dir."""
+
+    class PanelHandler(BaseHTTPRequestHandler):
+        """HTTP handler serving the static UI and background CLI endpoints."""
+
+        def log_message(self, format: str, *args: object) -> None:
+            return
+
+        def _send_security_headers(self) -> None:
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header(
+                "Content-Security-Policy",
+                "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'",
+            )
+
+        def _send_json(self, status: int, data: dict[str, Any]) -> None:
+            encoded = json.dumps(data).encode("utf-8")
+            self.send_response(status)
+            self._send_security_headers()
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(encoded)))
+            self.end_headers()
+            self.wfile.write(encoded)
+
+        def _send_bytes(self, status: int, content_type: str, body: bytes) -> None:
+            self.send_response(status)
+            self._send_security_headers()
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self) -> None:  # noqa: N802
+            path_only = self.path.split("?", 1)[0]
+            if path_only == "/api/health":
+                self._send_json(
+                    HTTPStatus.OK,
+                    {
+                        "status": "ok",
+                        "version": __version__,
+                        "workspace": str(workspace_dir),
+                    },
+                )
+                return
+
+            if path_only == "/api/rules":
+                self._send_json(HTTPStatus.OK, execute_rules_request(workspace_dir))
+                return
+
+            if path_only in ("/", "/index.html"):
+                body = _read_web_asset("index.html")
+                self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", body)
+                return
+            if path_only == "/app.css":
+                body = _read_web_asset("app.css")
+                self._send_bytes(HTTPStatus.OK, "text/css; charset=utf-8", body)
+                return
+            if path_only == "/app.js":
+                body = _read_web_asset("app.js")
+                self._send_bytes(HTTPStatus.OK, "application/javascript; charset=utf-8", body)
+                return
+
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
+
+        def do_POST(self) -> None:  # noqa: N802
+            path_only = self.path.split("?", 1)[0]
+            if path_only != "/api/scan":
+                self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
+                return
+
+            raw_len = self.headers.get("Content-Length", "0")
+            try:
+                content_length = int(raw_len)
+            except ValueError:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Invalid Content-Length"})
+                return
+
+            if content_length <= 0 or content_length > _MAX_BODY_BYTES:
+                self._send_json(
+                    HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
+                    {"error": "Request body is empty or exceeds 1 MiB limit."},
+                )
+                return
+
+            raw_body = self.rfile.read(content_length)
+            try:
+                payload = json.loads(raw_body.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Invalid JSON body."})
+                return
+
+            if not isinstance(payload, dict):
+                self._send_json(
+                    HTTPStatus.BAD_REQUEST,
+                    {"error": "JSON payload must be an object."},
+                )
+                return
+
+            status, response_data = execute_scan_request(payload, workspace_dir)
+            self._send_json(status, response_data)
+
+    return PanelHandler
+
+
+def serve_panel(
+    *,
+    host: str = "127.0.0.1",
+    port: int = 8765,
+    workspace_dir: Path | None = None,
+    open_browser: bool = False,
+) -> None:
+    """Start the local web panel server until interrupted."""
+    target_dir = (workspace_dir or Path.cwd()).resolve()
+    server = ThreadingHTTPServer((host, port), make_handler(target_dir))
+    actual_port = server.server_address[1]
+    url = f"http://{host}:{actual_port}"
+    print(f"wfguard panel running at {url} (workspace: {target_dir})")
+    print("Press Ctrl+C to stop.")
+    if open_browser:
+        webbrowser.open(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nShutting down wfguard panel.")
+    finally:
+        server.server_close()
