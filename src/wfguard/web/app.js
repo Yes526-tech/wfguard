@@ -123,7 +123,6 @@
   const els = {
     githubBadge: document.getElementById("github-badge"),
     cardGithubMeta: document.getElementById("card-github-meta"),
-    btnResetWizard: document.getElementById("btn-reset-wizard"),
     noticeBanner: document.getElementById("notice-banner"),
     errorBanner: document.getElementById("error-banner"),
     step2Title: document.getElementById("step2-title"),
@@ -285,7 +284,10 @@
       btn.appendChild(createTextEl("span", "repo-item-name", repo.full_name));
 
       const visibilityText = repo.private ? "Özel depo" : "Herkese açık depo";
-      btn.appendChild(createTextEl("span", "repo-item-meta", visibilityText));
+      const wfText = repo.workflow_count
+        ? visibilityText + " · " + repo.workflow_count + " dosya"
+        : visibilityText;
+      btn.appendChild(createTextEl("span", "repo-item-meta", wfText));
 
       btn.addEventListener("click", () => {
         els.inputGithubRepo.value = repo.full_name;
@@ -324,7 +326,7 @@
       }
 
       state.repos = reposData.repos || [];
-      els.cardGithubMeta.textContent = state.repos.length + " depo hazır";
+      els.cardGithubMeta.textContent = state.repos.length + " taranabilir depo hazır";
       renderRepoCards();
     } catch {
       els.githubBadge.textContent = "Bağlantı hatası";
@@ -663,7 +665,6 @@
   });
 
   els.btnRunScan.addEventListener("click", runScan);
-  els.btnResetWizard.addEventListener("click", resetWizard);
   els.btnNewScan.addEventListener("click", resetWizard);
 
   document.querySelectorAll(".filter-pill").forEach((pill) => {

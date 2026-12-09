@@ -9,6 +9,7 @@ import os
 import re
 import shutil
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -41,6 +42,7 @@ class GitHubRepo:
     updated_at: str
     html_url: str
     description: str = ""
+    workflow_count: int = 0
 
 
 def validate_repo_name(repo: str) -> str:
@@ -183,6 +185,60 @@ def list_user_repos(token: str | None, *, max_pages: int = 5) -> list[GitHubRepo
             break
 
     return repos
+
+
+def count_repo_workflows(repo_full_name: str, token: str | None = None) -> int:
+    """Return number of YAML workflow files in .github/workflows, or 0 if absent."""
+    try:
+        valid_repo = validate_repo_name(repo_full_name)
+        entries = _github_get_json(
+            f"/repos/{valid_repo}/contents/.github/workflows",
+            token=token,
+        )
+    except GitHubError:
+        return 0
+
+    if not isinstance(entries, list):
+        return 0
+
+    return sum(
+        1
+        for entry in entries
+        if isinstance(entry, dict)
+        and entry.get("type") == "file"
+        and Path(str(entry.get("name", ""))).suffix.lower() in _YAML_SUFFIXES
+    )
+
+
+def list_scannable_repos(
+    token: str | None,
+    *,
+    max_pages: int = 5,
+    max_workers: int = 12,
+) -> list[GitHubRepo]:
+    """Return only accessible repositories that contain at least one workflow YAML file."""
+    all_repos = list_user_repos(token, max_pages=max_pages)
+    if not all_repos:
+        return []
+
+    def _inspect(repo: GitHubRepo) -> GitHubRepo | None:
+        wf_count = count_repo_workflows(repo.full_name, token=token)
+        if wf_count <= 0:
+            return None
+        return GitHubRepo(
+            full_name=repo.full_name,
+            private=repo.private,
+            default_branch=repo.default_branch,
+            updated_at=repo.updated_at,
+            html_url=repo.html_url,
+            description=repo.description,
+            workflow_count=wf_count,
+        )
+
+    with ThreadPoolExecutor(max_workers=max_workers) as pool:
+        results = list(pool.map(_inspect, all_repos))
+
+    return [repo for repo in results if repo is not None]
 
 
 def fetch_workflow_files(

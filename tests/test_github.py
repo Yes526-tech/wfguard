@@ -66,7 +66,15 @@ def test_fetch_workflow_files_and_list_repos(monkeypatch, tmp_path: Path) -> Non
                     "updated_at": "2026-12-09T09:00:00Z",
                     "html_url": "https://github.com/Yes526-tech/wfguard",
                     "description": "Auditor",
-                }
+                },
+                {
+                    "full_name": "Yes526-tech/auto_video",
+                    "private": False,
+                    "default_branch": "main",
+                    "updated_at": "2026-12-09T08:00:00Z",
+                    "html_url": "https://github.com/Yes526-tech/auto_video",
+                    "description": "No workflows",
+                },
             ]
         if api_path == "/user":
             return {"login": "Yes526-tech"}
@@ -83,8 +91,12 @@ def test_fetch_workflow_files_and_list_repos(monkeypatch, tmp_path: Path) -> Non
 
     dummy_auth = "mock-auth-value"
     repos = github_client.list_user_repos(dummy_auth)
-    assert len(repos) == 1
-    assert repos[0].full_name == "Yes526-tech/wfguard"
+    assert len(repos) == 2
+
+    scannable = github_client.list_scannable_repos(dummy_auth)
+    assert len(scannable) == 1
+    assert scannable[0].full_name == "Yes526-tech/wfguard"
+    assert scannable[0].workflow_count == 1
 
     files = github_client.fetch_workflow_files(
         "Yes526-tech/wfguard", tmp_path, token=dummy_auth
@@ -103,7 +115,9 @@ def test_fetch_workflow_files_and_list_repos(monkeypatch, tmp_path: Path) -> Non
 
     repos_code, repos_body = execute_github_repos(dummy_auth)
     assert repos_code == 200
+    assert len(repos_body["repos"]) == 1
     assert repos_body["repos"][0]["full_name"] == "Yes526-tech/wfguard"
+    assert repos_body["repos"][0]["workflow_count"] == 1
 
 
 def test_cli_github_scan_rewrites_paths(monkeypatch, capsys) -> None:

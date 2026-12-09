@@ -20,7 +20,7 @@ from wfguard import __version__
 from wfguard.github_client import (
     GitHubError,
     get_authenticated_user,
-    list_user_repos,
+    list_scannable_repos,
     resolve_github_token,
     validate_git_ref,
     validate_repo_name,
@@ -92,11 +92,11 @@ def execute_github_status(explicit_token: str | None = None) -> tuple[int, dict[
 
 
 def execute_github_repos(explicit_token: str | None = None) -> tuple[int, dict[str, Any]]:
-    """Fetch repositories accessible to the connected GitHub account."""
+    """Fetch scannable repositories (containing workflow YAML files) for the connected user."""
     token, source = resolve_github_token(explicit_token)
     try:
         user = get_authenticated_user(token)
-        repos = list_user_repos(token)
+        repos = list_scannable_repos(token)
         return HTTPStatus.OK, {
             "user": user,
             "source": source,
@@ -108,6 +108,7 @@ def execute_github_repos(explicit_token: str | None = None) -> tuple[int, dict[s
                     "updated_at": r.updated_at,
                     "html_url": r.html_url,
                     "description": r.description,
+                    "workflow_count": r.workflow_count,
                 }
                 for r in repos
             ],
