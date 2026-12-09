@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>wfguard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <span class="brand-mark">wfguard</span>
+      </div>
+      <div class="topbar-actions">
+        <span id="github-badge" class="status-pill">Bağlantı kontrol ediliyor...</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <nav class="stepper-shell" aria-label="Denetim Adımları">
+      <ol class="stepper">
+        <li>
+          <button type="button" class="step-node active" data-step-nav="1">
+            <span class="step-num">01</span>
+            <span class="step-title">Depo Seç</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="step-node" data-step-nav="2" disabled>
+            <span class="step-num">02</span>
+            <span class="step-title">Hassasiyet</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="step-node" data-step-nav="3" disabled>
+            <span class="step-num">03</span>
+            <span class="step-title">Kontroller</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="step-node" data-step-nav="4" disabled>
+            <span class="step-num">04</span>
+            <span class="step-title">Rapor</span>
+          </button>
+        </li>
+      </ol>
+    </nav>
+
+    <div id="notice-banner" class="notice-banner hidden" role="status"></div>
+    <div id="error-banner" class="error-banner hidden" role="alert"></div>
+
+    <!-- ADIM 1: GITHUB DEPOSU SEÇİMİ -->
+    <section id="step-1" class="panel wizard-stage">
+      <div class="stage-header">
+        <div>
+          <h1 id="step1-title" class="stage-title">Denetlenecek GitHub deposunu seçin</h1>
+          <p id="step1-desc" class="stage-desc">Başlamak için aşağıdaki iki seçenekten birini seçin.</p>
+        </div>
+        <button type="button" id="btn-step1-back" class="btn btn-ghost hidden">Geri Dön</button>
+      </div>
+
+      <div id="repo-mode-grid" class="repo-mode-grid" role="group" aria-label="Depo Seçim Yöntemi">
+        <button type="button" id="tab-my-repos" class="square-choice-card">
+          <span class="square-card-label">01</span>
+          <span class="mode-choice-title">Hesabımdaki Depolar</span>
+          <span class="mode-choice-desc">Bağlı hesabınızdaki taranabilir depolar arasından seçin</span>
+        </button>
+        <button type="button" id="tab-public-repo" class="square-choice-card">
+          <span class="square-card-label">02</span>
+          <span class="mode-choice-title">Herkese Açık Depo Gir</span>
+          <span class="mode-choice-desc">Açık bir deponun adını yazarak doğrudan denetleyin</span>
+        </button>
+      </div>
+
+      <div id="panel-my-repos" class="target-panel hidden">
+        <div class="github-toolbar">
+          <div class="field field-grow">
+            <label for="input-repo-search">Depolarda Ara</label>
+            <input id="input-repo-search" type="text" placeholder="Depo adı yazarak filtreleyin..." autocomplete="off">
+          </div>
+          <div class="toolbar-buttons">
+            <button type="button" id="btn-fetch-repos" class="btn btn-secondary">Listeyi Yenile</button>
+            <button type="button" id="btn-toggle-token" class="btn btn-ghost">Erişim Anahtarı Gir</button>
+          </div>
+        </div>
+
+        <div id="token-box" class="token-box hidden">
+          <div class="field field-grow">
+            <label for="input-github-token">Kişisel Erişim Anahtarı (İsteğe Bağlı)</label>
+            <input id="input-github-token" type="password" placeholder="Hesabınız zaten bağlıysa boş bırakabilirsiniz" autocomplete="off">
+          </div>
+          <button type="button" id="btn-apply-token" class="btn btn-secondary">Bağlan ve Listele</button>
+        </div>
+
+        <div class="repo-list-header">
+          <span>Taranabilir Depolar (<strong id="repo-count">0</strong>)</span>
+          <span class="repo-list-hint">Seçmek için bir depoya tıklayın</span>
+        </div>
+        <div id="repo-cards" class="repo-cards" role="listbox" aria-label="GitHub depo listesi"></div>
+      </div>
+
+      <div id="panel-public-repo" class="target-panel hidden">
+        <div class="public-repo-grid">
+          <div class="field field-grow">
+            <label for="input-github-repo">Depo Adı</label>
+            <input id="input-github-repo" type="text" placeholder="Örneğin: kullanici/depo-adi" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="input-github-ref">Dal Adı (İsteğe Bağlı)</label>
+            <input id="input-github-ref" type="text" placeholder="Varsayılan dal" autocomplete="off">
+          </div>
+        </div>
+        <div class="wide-action-row">
+          <button type="button" id="btn-confirm-github" class="btn btn-primary btn-wide">Seçilen Depoyla Devam Et</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ADIM 2: UYARI VE HATA HASSASİYETİ -->
+    <section id="step-2" class="panel wizard-stage hidden">
+      <div class="stage-header">
+        <div>
+          <h1 class="stage-title">Uyarı ve hata hassasiyetini seçin</h1>
+          <p id="step2-target-subtitle" class="stage-desc">Tüm bulgular yine gösterilir; seçtiğiniz seçenek otomatik olarak bir sonraki adıma geçirir.</p>
+        </div>
+        <button type="button" class="btn btn-ghost" data-go-step="1">Depoyu Değiştir</button>
+      </div>
+
+      <div id="failon-cards" class="failon-cards failon-cards-grid" role="radiogroup" aria-label="Hata Verme Seviyesi">
+        <button type="button" class="radio-card" data-fail-on="none">
+          <span class="radio-title">Sadece Raporla</span>
+          <span class="radio-desc">Bulguları listele ama denetimi başarısız sayma</span>
+        </button>
+        <button type="button" class="radio-card" data-fail-on="critical">
+          <span class="radio-title">Yalnızca Kritik Sorunlarda</span>
+          <span class="radio-desc">Sadece en yüksek riskli açıklarda uyar</span>
+        </button>
+        <button type="button" class="radio-card active" data-fail-on="high">
+          <span class="radio-title">Yüksek ve Kritik (Önerilen)</span>
+          <span class="radio-desc">Önemli güvenlik açıklarında denetimi durdur</span>
+        </button>
+        <button type="button" class="radio-card" data-fail-on="medium">
+          <span class="radio-title">Orta Seviye ve Üstü</span>
+          <span class="radio-desc">Orta, yüksek ve kritik risklerde uyar</span>
+        </button>
+        <button type="button" class="radio-card" data-fail-on="low">
+          <span class="radio-title">Düşük Seviye ve Üstü</span>
+          <span class="radio-desc">Küçük iyileştirme önerileri dahil uyar</span>
+        </button>
+        <button type="button" class="radio-card" data-fail-on="info">
+          <span class="radio-title">En Katı Denetim</span>
+          <span class="radio-desc">Tespit edilen her bulguda uyarı ver</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ADIM 3: HARİÇ TUTULACAK KONTROLLER -->
+    <section id="step-3" class="panel wizard-stage hidden">
+      <div class="stage-header">
+        <div>
+          <h1 class="stage-title">Hariç tutulacak kontrolleri seçin</h1>
+          <p id="step3-target-subtitle" class="stage-desc">İstemiyorsanız hiçbirini seçmeden doğrudan denetimi başlatabilirsiniz.</p>
+        </div>
+        <div class="header-action-group">
+          <button type="button" id="btn-ignore-clear" class="btn btn-ghost">Temizle</button>
+          <button type="button" class="btn btn-ghost" data-go-step="2">Önceki Adım</button>
+        </div>
+      </div>
+
+      <div id="ignore-options" class="ignore-checklist ignore-checklist-wide"></div>
+
+      <div class="stage-footer stage-footer-split">
+        <button type="button" class="btn btn-ghost" data-go-step="2">Geri Dön</button>
+        <button type="button" id="btn-run-scan" class="btn btn-primary btn-wide">Denetimi Başlat</button>
+      </div>
+    </section>
+
+    <!-- ADIM 4: GÜVENLİK RAPORU -->
+    <section id="step-4" class="wizard-stage hidden">
+      <div class="report-topbar panel">
+        <div>
+          <h1 id="report-title" class="stage-title">Denetim Sonuçları</h1>
+          <p id="report-subtitle" class="stage-desc">Sonuçlar hazırlanıyor...</p>
+        </div>
+        <div class="report-actions">
+          <span id="status-badge" class="status-badge status-idle">Hazır</span>
+          <button type="button" class="btn btn-secondary" data-go-step="2">Ayarları Düzenle</button>
+          <button type="button" id="btn-new-scan" class="btn btn-primary">Yeni Denetim</button>
+        </div>
+      </div>
+
+      <section class="summary-grid" aria-label="Denetim Özeti">
+        <div class="metric-card">
+          <span class="metric-label">İncelenen Dosya</span>
+          <strong id="kpi-files" class="metric-value">-</strong>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Tespit Edilen Sorun</span>
+          <strong id="kpi-total" class="metric-value">-</strong>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Kritik ve Yüksek Risk</span>
+          <strong id="kpi-crit-high" class="metric-value">-</strong>
+        </div>
+      </section>
+
+      <section class="panel results-panel">
+        <div class="results-header">
+          <div class="filter-bar">
+            <span class="filter-label">Önem Derecesi:</span>
+            <button type="button" class="filter-pill active" data-severity="all">Tümü</button>
+            <button type="button" class="filter-pill" data-severity="critical">Kritik</button>
+            <button type="button" class="filter-pill" data-severity="high">Yüksek</button>
+            <button type="button" class="filter-pill" data-severity="medium">Orta</button>
+            <button type="button" class="filter-pill" data-severity="low">Düşük</button>
+          </div>
+          <button type="button" id="btn-copy-all-prompts" class="btn btn-secondary hidden">
+            Tüm Sorunlar İçin Metni Kopyala
+          </button>
+        </div>
+
+        <div class="view-body">
+          <div id="findings-empty" class="empty-state">Denetim sonuçları burada listelenecek.</div>
+          <div id="findings-list" class="findings-list hidden"></div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
