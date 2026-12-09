@@ -52,7 +52,13 @@ List all built-in rules:
 wfguard rules
 ```
 
-Start the interactive local web panel (runs `wfguard` commands in the background from a browser UI):
+Scan a GitHub repository directly via the GitHub API (uses `gh auth token`, `GITHUB_TOKEN`, or unauthenticated access for public repos):
+
+```bash
+wfguard scan --github Yes526-tech/wfguard
+```
+
+Start the interactive local web panel (connects to your GitHub account, lists your repositories, and runs `wfguard` commands in the background):
 
 ```bash
 wfguard ui --open
