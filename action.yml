@@ -1,0 +1,38 @@
+name: "wfguard"
+description: "Static security auditor for GitHub Actions workflows with line-accurate diagnostics and SARIF output."
+author: "Yes526-tech"
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  path:
+    description: "Path to workflow file or directory to scan."
+    required: false
+    default: "."
+  format:
+    description: "Output format: terminal, json, or sarif."
+    required: false
+    default: "terminal"
+  fail-on:
+    description: "Minimum severity threshold to fail the check (info, low, medium, high, critical, none)."
+    required: false
+    default: "high"
+  ignore:
+    description: "Comma-separated rule IDs to ignore."
+    required: false
+    default: ""
+  output:
+    description: "Optional path to write the generated report file."
+    required: false
+    default: ""
+
+runs:
+  using: "docker"
+  image: "Dockerfile"
+  env:
+    INPUT_PATH: ${{ inputs.path }}
+    INPUT_FORMAT: ${{ inputs.format }}
+    INPUT_FAIL_ON: ${{ inputs.fail-on }}
+    INPUT_IGNORE: ${{ inputs.ignore }}
+    INPUT_OUTPUT: ${{ inputs.output }}

@@ -7,7 +7,8 @@ name = "wfguard"
 version = "0.1.0"
 description = "Static security auditor for GitHub Actions workflows with SARIF output."
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 authors = [
     { name = "Yes526-tech" }
@@ -17,7 +18,6 @@ classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
@@ -39,6 +39,9 @@ wfguard = "wfguard.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+wfguard = ["web/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
