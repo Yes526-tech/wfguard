@@ -1114,14 +1114,35 @@ button:focus-visible {
   content: "- ";
 }
 
-.finding-solution {
-  margin-top: 8px;
-  font-size: 13.5px;
-  color: #ccfbf1;
-  background: rgba(45, 212, 191, 0.08);
+.finding-prompt-box {
+  margin-top: 10px;
+  background: rgba(45, 212, 191, 0.07);
+  border: 1px solid rgba(45, 212, 191, 0.28);
   border-left: 3px solid var(--accent);
-  padding: 9px 12px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.finding-prompt-text {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #e6fffb;
+  white-space: pre-wrap;
+}
+
+.finding-prompt-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.btn-copy-prompt {
+  padding: 7px 14px;
+  font-size: 12.5px;
 }
 
 .filter-pill-muted {

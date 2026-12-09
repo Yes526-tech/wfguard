@@ -7,80 +7,80 @@
       shortDesc: "Değişken etiketler yerine sabit sürüm kimliği kullanılmaması",
       problem:
         "Dışarıdan kullanılan eklentiler sabit bir sürüm kimliğine bağlanmamış; kaynak güncellenirse istenmeyen kod çalışabilir.",
-      fix:
-        "Kullandığınız harici eklentileri değişken etiketler yerine değiştirilemez tam sürüm kimliğine sabitleyin.",
+      promptTask:
+        "Belirtilen dosyalardaki harici eylem (uses) referanslarını güncel 40 karakterli commit SHA kimliğine sabitle, okunabilirlik için satır sonuna yorum olarak eski sürüm etiketini ekle ve mevcut iş akışı davranışını bozma.",
     },
     "WFG-002": {
       title: "Yetkili Bağlamda Güvensiz Kod İndirme",
       shortDesc: "Dışarıdan gelen değişiklik isteği kodunun yüksek yetkiyle çalıştırılması",
       problem:
         "Yüksek yetkili tetikleyici altında dışarıdan gelen kod indiriliyor; bu durum gizli anahtarların sızmasına yol açabilir.",
-      fix:
-        "Dışarıdan gelen kodları incelemek için kısıtlı yetkili standart tetikleyiciyi kullanın.",
+      promptTask:
+        "pull_request_target tetikleyicisi altında dışarıdan gelen değişiklik isteği kodunu indiren adımları güvenli hale getir; güvenilmeyen kod çalıştırılıyorsa tetikleyiciyi standart pull_request yap veya yetkili adımları güvenli şekilde ayır.",
     },
     "WFG-003": {
       title: "Doğrudan Komut Enjeksiyonu Riski",
       shortDesc: "Kullanıcı kaynaklı başlık veya yorum metinlerinin doğrudan komuta yazılması",
       problem:
         "Dışarıdan değiştirilebilen başlık veya yorum metinleri doğrudan komut içine yerleştirilmiş.",
-      fix:
-        "Bu değerleri doğrudan komut içine yazmak yerine önce güvenli bir ortam değişkenine aktarın.",
+      promptTask:
+        "Çalıştırma komutları içinde doğrudan kullanılan harici bağlam ifadelerini adımın ortam değişkenine (env) taşı ve kabuk komutu içinde çift tırnakla güvenli şekilde kullan.",
     },
     "WFG-004": {
       title: "Aşırı Geniş veya Tanımsız Erişim Yetkisi",
       shortDesc: "Otomasyon belirtecine gereğinden fazla yazma yetkisi verilmesi",
       problem:
         "İş akışının erişim izinleri kısıtlanmamış; bir adım ele geçirilirse depoda yetkisiz değişiklik yapılabilir.",
-      fix:
-        "Varsayılan olarak yalnızca okuma izni verin ve sadece gereken adımlara kısıtlı yazma izni tanıyın.",
+      promptTask:
+        "İş akışı için en az yetki ilkesini uygula; en üst seviyede yalnızca okuma yetkisi tanımla ve yalnızca gerçekten yazma gerektiren görevlere kısıtlı yazma izni ver.",
     },
     "WFG-005": {
       title: "Özel Sunucu Üzerinde Çalıştırma Riski",
       shortDesc: "Paylaşılan veya şirket içi özel sunucuların dış tetikleyicilere açılması",
       problem:
         "Görev paylaşılan özel bir sunucuda çalışıyor; önceki çalıştırmalardan kalan veriler risk oluşturabilir.",
-      fix:
-        "Dış tetikleyicilerde tek kullanımlık bulut ortamlarını tercih edin veya özel sunucuları izole edin.",
+      promptTask:
+        "Özel sunucu (self-hosted) kullanımını gözden geçir; dışarıdan tetiklenen akışları standart geçici bulut ortamına taşı veya özel sunucuya erişimi yalnızca onaylı dahili dallarla sınırla.",
     },
     "WFG-006": {
       title: "Doğrulanmamış Çıktı Dosyası Kullanımı",
       shortDesc: "Önceki çalışmadan gelen dosyaların yetkili akışta doğrudan işlenmesi",
       problem:
         "Yüksek yetkili iş akışı, daha düşük yetkili bir çalışmadan gelen dosyaları doğrulamadan indiriyor.",
-      fix:
-        "İndirilen dosyaların kaynağını doğrulayın ve içlerinden doğrudan komut çalıştırmayın.",
+      promptTask:
+        "workflow_run içinde indirilen dosyaların kaynağını doğrula; yalnızca beklenen güvenli iş akışından geldiğini kontrol et ve indirilen içerikten doğrudan betik çalıştırılmasını engelle.",
     },
     "WFG-007": {
       title: "İnternetten İndirilen Betiğin Doğrudan Çalıştırılması",
       shortDesc: "Bütünlük doğrulaması yapılmadan uzak betik çalıştırılması",
       problem:
         "Uzak adresten indirilen dosya doğrulanmadan doğrudan çalıştırılıyor.",
-      fix:
-        "Dosyayı önce indirin, bütünlük doğrulamasını yapın ve sonrasında çalıştırın.",
+      promptTask:
+        "Uzak adresten indirilen betiği doğrudan kabuğa yönlendirmek yerine önce dosyaya indir, bütünlük veya özet doğrulaması ekle ve yalnızca doğrulandıktan sonra çalıştır.",
     },
     "WFG-008": {
       title: "Yüksek Yetkili Konteyner Kullanımı",
       shortDesc: "Konteyner izolasyonunu kaldıran ayar veya soket paylaşımı",
       problem:
         "Konteyner tam yetkili modda başlatılmış veya ana makine soketine bağlanmış.",
-      fix:
-        "Tam yetkili çalıştırma ayarlarını kaldırın ve ana makine soketini paylaşmayın.",
+      promptTask:
+        "Konteyner ayarlarındaki tam yetkili (privileged) modu ve ana makine soket paylaşımını kaldır; görevin ek ayrıcalık olmadan çalışmasını sağla.",
     },
     "WFG-009": {
       title: "Gizli Anahtar Sızıntısı Riski",
       shortDesc: "Gizli anahtarların çıktıya yazdırılması veya adres içinde kullanılması",
       problem:
         "Gizli bir anahtarın kayıt çıktısına yansımasına veya web adresi içinde görünmesine yol açabilecek bir kullanım tespit edildi.",
-      fix:
-        "Gizli bilgileri ekrana yazdırmaktan ve hata izlerini açık bırakmaktan kaçının.",
+      promptTask:
+        "Gizli anahtarların kayıt çıktısına yazılmasını, hata izleme modunun açık kalmasını veya web adresi içinde açıkça taşınmasını engelleyerek bunları güvenli ortam değişkeni ya da yetkilendirme başlığına taşı.",
     },
     "WFG-010": {
       title: "Zaman Aşımı Sınırının Eksik Olması",
       shortDesc: "Görevin takılı kalmasına karşı süre sınırı konulmaması",
       problem:
         "Görev için süre sınırı belirlenmemiş; işlem takılı kalırsa saatlerce kaynak tüketebilir.",
-      fix:
-        "Her görev için beklenen çalışma süresine uygun makul bir zaman aşımı sınırı ekleyin.",
+      promptTask:
+        "Belirtilen iş akışı görevlerine işlem süresine uygun makul bir zaman aşımı (timeout-minutes) değeri ekle.",
     },
   };
 
@@ -149,6 +149,7 @@
     btnIgnoreClear: document.getElementById("btn-ignore-clear"),
     btnRunScan: document.getElementById("btn-run-scan"),
     btnNewScan: document.getElementById("btn-new-scan"),
+    btnCopyAllPrompts: document.getElementById("btn-copy-all-prompts"),
     reportTitle: document.getElementById("report-title"),
     reportSubtitle: document.getElementById("report-subtitle"),
     statusBadge: document.getElementById("status-badge"),
@@ -174,6 +175,107 @@
   function shortFileName(filePath) {
     const parts = String(filePath).split("/");
     return parts[parts.length - 1] || filePath;
+  }
+
+  function relativeRepoFile(filePath) {
+    const str = String(filePath);
+    const idx = str.indexOf("/.github/");
+    if (idx !== -1) {
+      return str.slice(idx + 1);
+    }
+    return shortFileName(str);
+  }
+
+  function formatLocationsForPrompt(locations) {
+    const byFile = new Map();
+    for (const loc of locations) {
+      const rel = relativeRepoFile(loc.file_path);
+      if (!byFile.has(rel)) {
+        byFile.set(rel, []);
+      }
+      byFile.get(rel).push(loc.line);
+    }
+    const parts = [];
+    for (const [file, lines] of byFile.entries()) {
+      const uniqueLines = Array.from(new Set(lines)).sort((a, b) => a - b);
+      parts.push(file + " (Satır " + uniqueLines.join(", ") + ")");
+    }
+    return parts.join(", ");
+  }
+
+  function buildSingleFixPrompt(group, repoTarget) {
+    const prose = RULE_PROSE_TR[group.rule_id] || {
+      title: group.title,
+      promptTask: group.remediation,
+    };
+    const sevLabel = SEVERITY_LABELS_TR[group.severity] || group.severity;
+    const locationsText = formatLocationsForPrompt(group.locations);
+    const targetName = repoTarget || "Bu depo";
+
+    return (
+      targetName +
+      " deposundaki aşağıdaki güvenlik sorununu düzelt:\n" +
+      "- Sorun: " +
+      prose.title +
+      " (" +
+      sevLabel +
+      ")\n" +
+      "- Konumlar: " +
+      locationsText +
+      "\n" +
+      "- Yapılacak işlem: " +
+      prose.promptTask
+    );
+  }
+
+  function buildAllFixesPrompt(groups, repoTarget) {
+    const targetName = repoTarget || "Bu depo";
+    const lines = [
+      targetName +
+        " deposundaki iş akışı dosyalarında tespit edilen aşağıdaki güvenlik sorunlarını mevcut davranışı bozmadan sırayla düzelt:",
+      "",
+    ];
+    groups.forEach((group, idx) => {
+      const prose = RULE_PROSE_TR[group.rule_id] || {
+        title: group.title,
+        promptTask: group.remediation,
+      };
+      const sevLabel = SEVERITY_LABELS_TR[group.severity] || group.severity;
+      const locationsText = formatLocationsForPrompt(group.locations);
+      lines.push(
+        idx +
+          1 +
+          ". " +
+          prose.title +
+          " (" +
+          sevLabel +
+          ") - Konumlar: " +
+          locationsText,
+      );
+      lines.push("   Yapılacak: " + prose.promptTask);
+    });
+    return lines.join("\n");
+  }
+
+  async function copyText(text, buttonEl, defaultLabel) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const temp = document.createElement("textarea");
+        temp.value = text;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand("copy");
+        temp.remove();
+      }
+      buttonEl.textContent = "Kopyalandı";
+      setTimeout(() => {
+        buttonEl.textContent = defaultLabel;
+      }, 1500);
+    } catch {
+      showError("Pano erişimi tarayıcı tarafından engellendi.");
+    }
   }
 
   function showNotice(message) {
@@ -460,6 +562,7 @@
       : allFindings.filter((f) => f.severity === state.severityFilter);
 
     els.findingsList.textContent = "";
+    els.btnCopyAllPrompts.classList.toggle("hidden", filtered.length === 0);
 
     if (!state.lastScan) {
       els.findingsEmpty.textContent = "Denetim sonuçları burada listelenecek.";
@@ -488,11 +591,13 @@
     els.findingsList.classList.remove("hidden");
 
     const groups = groupFindings(filtered);
+    const repoTarget = els.inputGithubRepo.value.trim() || state.targetLabel;
+
     for (const group of groups) {
       const prose = RULE_PROSE_TR[group.rule_id] || {
         title: group.title,
         problem: group.message,
-        fix: group.remediation,
+        promptTask: group.remediation,
       };
       const sevLabel = SEVERITY_LABELS_TR[group.severity] || group.severity;
 
@@ -532,9 +637,22 @@
       const details = document.createElement("details");
       details.className = "finding-fix-toggle";
       const summary = document.createElement("summary");
-      summary.textContent = "Nasıl düzeltilir?";
-      const solutionEl = createTextEl("div", "finding-solution", prose.fix);
-      details.append(summary, solutionEl);
+      summary.textContent = "Yapay Zekaya Verilecek Düzeltme İstemi";
+
+      const promptBox = document.createElement("div");
+      promptBox.className = "finding-prompt-box";
+      const promptText = buildSingleFixPrompt(group, repoTarget);
+      const promptPara = createTextEl("p", "finding-prompt-text", promptText);
+
+      const actionsRow = document.createElement("div");
+      actionsRow.className = "finding-prompt-actions";
+      const copyBtn = createTextEl("button", "btn btn-primary btn-copy-prompt", "İstemi Kopyala");
+      copyBtn.type = "button";
+      copyBtn.addEventListener("click", () => copyText(promptText, copyBtn, "İstemi Kopyala"));
+      actionsRow.appendChild(copyBtn);
+
+      promptBox.append(promptPara, actionsRow);
+      details.append(summary, promptBox);
 
       card.append(head, problemEl, chips, details);
       els.findingsList.appendChild(card);
@@ -704,6 +822,20 @@
 
   els.btnRunScan.addEventListener("click", runScan);
   els.btnNewScan.addEventListener("click", resetWizard);
+
+  els.btnCopyAllPrompts.addEventListener("click", () => {
+    const report = state.lastScan ? state.lastScan.report : null;
+    const allFindings = report && Array.isArray(report.findings) ? report.findings : [];
+    const filtered = state.severityFilter === "all"
+      ? allFindings
+      : allFindings.filter((f) => f.severity === state.severityFilter);
+    if (filtered.length === 0) return;
+
+    const groups = groupFindings(filtered);
+    const repoTarget = els.inputGithubRepo.value.trim() || state.targetLabel;
+    const combinedPrompt = buildAllFixesPrompt(groups, repoTarget);
+    copyText(combinedPrompt, els.btnCopyAllPrompts, "Tüm Sorunlar İçin İstem Kopyala");
+  });
 
   document.querySelectorAll(".filter-pill").forEach((pill) => {
     pill.addEventListener("click", () => {
